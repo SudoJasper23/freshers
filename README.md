@@ -1,0 +1,74 @@
+# Freshers
+
+An open-world UK uni life game by DEGESH. Built in Unity 6 (C#) by Sodeeq and Umar.
+Design doc: https://claude.ai/code/artifact/e125700e-00aa-41e3-b8b5-4e2c1c13c538
+
+This repo is the **week 1 starter**: a greybox campus you can walk around, with the core systems already working.
+
+## What already works
+
+| System | File | What it does |
+| --- | --- | --- |
+| Clock | `Scripts/Core/GameClock.cs` | Day 1 = Monday, 1 in-game hour per real minute, moving sun, hold Tab to fast-forward |
+| Stats | `Scripts/Core/PlayerStats.cs` | Grades, Energy, Rep, Stress (0-100), hourly energy drain, pass out / burnout / kicked out |
+| Money | `Scripts/Core/Economy.cs` | Only place money changes. Rules per transaction type, daily income caps, GBP 500 overdraft, weekly rent, loan drop each term |
+| Timetable | `Scripts/Core/TimetableTracker.cs` | Weekly lectures; miss one and Grades drop |
+| Saving | `Scripts/Core/SaveManager.cs` | F5 save, F9 load, F10 new game, autosave on sleep (works in the browser too) |
+| Player | `Scripts/Player/*` | Third-person movement, orbit camera, press E at activity pads |
+| Activities | `Scripts/World/ActivityData.cs` | Data assets for lectures, shifts, food, SU, hustles. Add new ones with no code |
+| HUD | `Scripts/UI/DebugHUD.cs` | Temporary on-screen stats, prompts and messages |
+| Campus builder | `Editor/CampusBuilder.cs` | Menu **Freshers > Build Greybox Campus** builds the playable scene |
+
+## Setup (both of you, once)
+
+1. Install **Unity Hub** and **Unity 6 (6000.x LTS)**. Agree the exact version first and both use it.
+2. In Unity Hub: **New project > Universal 3D**, name it `Freshers`.
+3. Close Unity. Copy everything from this repo into the new project folder, merging with what is there (`Assets/Freshers`, `.gitignore`, `.gitattributes`, `README.md`).
+4. In the project folder:
+   ```bash
+   git lfs install
+   git init
+   git add .
+   git commit -m "Freshers starter"
+   git branch -M main
+   git remote add origin https://github.com/SudoJasper23/freshers.git
+   git push -u origin main
+   ```
+   (Create the private repo `SudoJasper23/freshers` on GitHub first and add Umar.)
+5. Umar: clone the repo, then open the folder in Unity Hub with **Add project from disk**.
+
+## Play it
+
+1. Open the project in Unity.
+2. Top menu: **Freshers > Build Greybox Campus**.
+3. Press **Play**.
+
+Controls: WASD move, Shift run, hold right mouse to look, E interact, hold Tab to fast-forward time, F5 save, F9 load, F10 new game.
+
+Things to try: go to the **Lecture theatre** on Monday 09:00, work a **Bakery shift**, grab a **Meal deal**, flip **trainers** (25% chance they're fakes), hang out at the **SU**, then sleep in **Your room** after 20:00. Skip a lecture and watch Grades drop. Wait until Monday for rent.
+
+## Adding content without code
+
+- **New activity:** in the Project window, right-click in `Assets/Freshers/Data/Activities` > Create > Freshers > Activity. Fill in the fields, then add an empty GameObject to the scene with an **Activity Point** component and drag the asset in.
+- **Timetable:** select `GameSystems` in the scene and edit the slots on **Timetable Tracker**.
+- **Balance numbers:** rent, loan and overdraft are on **Economy**; drain rates are on **Player Stats**.
+
+## Rules for working together
+
+- **Never** change money anywhere except through `Economy.TryApply`. This is what stops players spawning cash (the Lagos Life exploit). When co-op lands, the Economy moves to the server.
+- Never edit the same scene at the same time. Make your own test scene, or split work into prefabs.
+- Pull before you start, commit small, push when it runs.
+- Big files (models, textures, audio) go through Git LFS automatically via `.gitattributes`.
+
+## Next tasks (weeks 1-4: Foundations)
+
+| Task | Lead |
+| --- | --- |
+| Replace capsule with a character model and animations (walk, run, idle) | Sodeeq |
+| Replace greybox buildings with low-poly Asset Store packs | Sodeeq |
+| Real HUD design (replace `DebugHUD`) | Sodeeq |
+| Interiors for halls room and lecture theatre | Sodeeq |
+| Heat system levels 1-3 (warning, security, fine) | Umar |
+| Unit tests for `Economy` rules and `GameClock` | Umar |
+| WebGL build running on itch.io (private page) | Umar |
+| Pick co-op stack: Netcode + Relay or Photon Fusion; spike a 2-player test | Umar |
