@@ -100,7 +100,7 @@ namespace Freshers.UI
             if (showControls)
             {
                 GUI.Label(new Rect(16, h - 26, 900, 22),
-                    "WASD move - Shift run - hold Right Mouse to look - E interact - hold Tab fast-forward - F5 save - F9 load - F10 new game",
+                    "WASD move - Shift run - hold Right Mouse to look - wheel zoom - E interact - hold Tab fast-forward - F5 save - F9 load - F10 new game",
                     small);
             }
         }

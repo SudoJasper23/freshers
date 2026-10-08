@@ -38,7 +38,7 @@ namespace Freshers.UI
             go.transform.localScale = new Vector3(0.6f, 0.6f, 0.6f);
 
             // Reuse the yellow pad material so it renders in every pipeline and build.
-            var anyPad = FindFirstObjectByType<ActivityPoint>();
+            var anyPad = FindAnyObjectByType<ActivityPoint>();
             var padRenderer = anyPad != null ? anyPad.GetComponentInChildren<Renderer>() : null;
             if (padRenderer != null) go.GetComponent<Renderer>().sharedMaterial = padRenderer.sharedMaterial;
 

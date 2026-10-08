@@ -150,6 +150,7 @@ namespace Freshers.EditorTools
             cc.center = Vector3.zero;
             player.AddComponent<PlayerController>();
             player.AddComponent<PlayerInteractor>();
+            player.AddComponent<CharacterRig>();
 
             // Camera
             var camGo = new GameObject("Main Camera");

@@ -58,7 +58,7 @@ namespace Freshers.Core
 
         public void Save()
         {
-            var player = FindFirstObjectByType<PlayerController>();
+            var player = FindAnyObjectByType<PlayerController>();
             var data = new SaveData
             {
                 day = GameClock.Instance.Day,
@@ -86,7 +86,7 @@ namespace Freshers.Core
             Economy.Instance.LoadBalance(data.balancePence);
             if (TimetableTracker.Instance != null) TimetableTracker.Instance.ImportAttended(data.attendedLectures);
 
-            var player = FindFirstObjectByType<PlayerController>();
+            var player = FindAnyObjectByType<PlayerController>();
             if (player != null && data.playerPosition != Vector3.zero) player.Teleport(data.playerPosition);
 
             Notify.Show($"Loaded: Day {data.day}");

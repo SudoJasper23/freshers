@@ -9,7 +9,7 @@ namespace Freshers.Core
     /// One place for all input. Works with the new Input System (Unity 6 default)
     /// and the old Input Manager, so the project runs whichever is enabled.
     /// Controls: WASD/arrows move, Shift run, hold right mouse to look,
-    /// E interact, Tab fast-forward time, F5 save, F9 load, F10 new game.
+    /// mouse wheel zoom, E interact, Tab fast-forward time, F5 save, F9 load, F10 new game.
     /// </summary>
     public static class InputShim
     {
@@ -33,6 +33,12 @@ namespace Freshers.Core
             return m.delta.ReadValue() * 0.1f;
         }
 
+        public static float Zoom()
+        {
+            var m = Mouse.current;
+            return m == null ? 0f : Mathf.Clamp(m.scroll.ReadValue().y, -1f, 1f);
+        }
+
         public static bool Run => K != null && K.leftShiftKey.isPressed;
         public static bool InteractPressed => K != null && K.eKey.wasPressedThisFrame;
         public static bool FastForward => K != null && K.tabKey.isPressed;
@@ -45,6 +51,8 @@ namespace Freshers.Core
 
         public static Vector2 LookDelta() =>
             Input.GetMouseButton(1) ? new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) : Vector2.zero;
+
+        public static float Zoom() => Mathf.Clamp(Input.mouseScrollDelta.y, -1f, 1f);
 
         public static bool Run => Input.GetKey(KeyCode.LeftShift);
         public static bool InteractPressed => Input.GetKeyDown(KeyCode.E);

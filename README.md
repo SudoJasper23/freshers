@@ -14,7 +14,7 @@ This repo is the **week 1 starter**: a greybox campus you can walk around, with 
 | Money | `Scripts/Core/Economy.cs` | Only place money changes. Rules per transaction type, daily income caps, GBP 500 overdraft, weekly rent, loan drop each term |
 | Timetable | `Scripts/Core/TimetableTracker.cs` | Weekly lectures; miss one and Grades drop |
 | Saving | `Scripts/Core/SaveManager.cs` | F5 save, F9 load, F10 new game, autosave on sleep (works in the browser too) |
-| Player | `Scripts/Player/*` | Third-person movement, orbit camera, press E at activity pads |
+| Player | `Scripts/Player/*` | Third-person movement, low-poly student in a DEGESH tracksuit with a walk cycle, orbit camera that avoids walls and zooms, press E at activity pads |
 | Activities | `Scripts/World/ActivityData.cs` | Data assets for lectures, shifts, food, SU, hustles. Add new ones with no code |
 | Missions | `Scripts/Missions/*`, `Scripts/UI/MissionHUD.cs` | Story missions in order (Freshers' Week, The Hustle), objective bar at the top, gold marker over where to go, rewards paid through Economy |
 | HUD | `Scripts/UI/DebugHUD.cs` | Temporary on-screen stats, prompts and messages |
@@ -44,7 +44,7 @@ This repo is the **week 1 starter**: a greybox campus you can walk around, with 
 2. Top menu: **Freshers > Build Greybox Campus**.
 3. Press **Play**.
 
-Controls: WASD move, Shift run, hold right mouse to look, E interact, hold Tab to fast-forward time, F5 save, F9 load, F10 new game.
+Controls: WASD move, Shift run, hold right mouse to look, mouse wheel zoom, E interact, hold Tab to fast-forward time, F5 save, F9 load, F10 new game.
 
 Things to try: go to the **Lecture theatre** on Monday 09:00, work a **Bakery shift**, grab a **Meal deal**, flip **trainers** (25% chance they're fakes), hang out at the **SU**, then sleep in **Your room** after 20:00. Skip a lecture and watch Grades drop. Wait until Monday for rent.
 
@@ -66,7 +66,7 @@ Things to try: go to the **Lecture theatre** on Monday 09:00, work a **Bakery sh
 
 | Task | Lead |
 | --- | --- |
-| Replace capsule with a character model and animations (walk, run, idle) | Sodeeq |
+| Replace the shape-built student with a rigged character model + animations | Sodeeq |
 | Replace greybox buildings with low-poly Asset Store packs | Sodeeq |
 | Real HUD design (replace `DebugHUD`) | Sodeeq |
 | Interiors for halls room and lecture theatre | Sodeeq |

@@ -189,10 +189,14 @@ namespace Freshers.Missions
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
+        // Unity 6 can enter Play mode without reloading the scene, so sceneLoaded never fires: cover that too.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void SetUpActiveScene() => OnSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
+
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (FindFirstObjectByType<GameClock>() == null) return;
-            if (FindFirstObjectByType<MissionTracker>() != null) return;
+            if (FindAnyObjectByType<GameClock>() == null) return;
+            if (FindAnyObjectByType<MissionTracker>() != null) return;
             new GameObject("Missions", typeof(MissionTracker), typeof(MissionHUD));
         }
     }
