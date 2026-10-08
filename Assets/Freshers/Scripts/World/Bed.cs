@@ -42,6 +42,7 @@ namespace Freshers.World
             stats.Change(StatType.Stress, -10f);
 
             Notify.Show($"Morning. Day {clock.Day}, {clock.Weekday}.");
+            GameEvents.ActivityCompleted("Sleep");
             if (SaveManager.Instance != null) SaveManager.Instance.Save();
         }
     }

@@ -96,6 +96,7 @@ namespace Freshers.World
                 stats.Change(StatType.Rep, a.repDelta);
                 stats.Change(StatType.Stress, a.stressDelta);
                 Notify.Show(string.IsNullOrEmpty(a.successMessage) ? $"{a.displayName}: done." : a.successMessage);
+                GameEvents.ActivityCompleted(a.name);
             }
 
             if (lastUseDay != clock.Day) { lastUseDay = clock.Day; usesToday = 0; }

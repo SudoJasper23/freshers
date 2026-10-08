@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Freshers.Core
 {
-    public enum TransactionType { LoanDrop, JobWage, HustleProfit, Food, Rent, Social, Fine, Shop }
+    public enum TransactionType { LoanDrop, JobWage, HustleProfit, Food, Rent, Social, Fine, Shop, MissionReward }
 
     /// <summary>
     /// The ONLY place money changes. Every change must name a transaction type and
@@ -48,6 +48,7 @@ namespace Freshers.Core
             { TransactionType.Social,       new Rule(false,   5000) },
             { TransactionType.Fine,         new Rule(false,  10000) },
             { TransactionType.Shop,         new Rule(false,  20000) },
+            { TransactionType.MissionReward, new Rule(true,  20000,  40000) },
         };
 
         readonly Dictionary<TransactionType, int> incomeToday = new Dictionary<TransactionType, int>();

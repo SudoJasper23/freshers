@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Freshers.Core;
+using Freshers.Missions;
 using Freshers.Player;
 using Freshers.UI;
 using Freshers.World;
@@ -170,6 +171,8 @@ namespace Freshers.EditorTools
             systems.AddComponent<TimetableTracker>();
             systems.AddComponent<SaveManager>();
             systems.AddComponent<DebugHUD>();
+            systems.AddComponent<MissionTracker>();
+            systems.AddComponent<MissionHUD>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuild(ScenePath);

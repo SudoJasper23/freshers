@@ -16,6 +16,7 @@ This repo is the **week 1 starter**: a greybox campus you can walk around, with 
 | Saving | `Scripts/Core/SaveManager.cs` | F5 save, F9 load, F10 new game, autosave on sleep (works in the browser too) |
 | Player | `Scripts/Player/*` | Third-person movement, orbit camera, press E at activity pads |
 | Activities | `Scripts/World/ActivityData.cs` | Data assets for lectures, shifts, food, SU, hustles. Add new ones with no code |
+| Missions | `Scripts/Missions/*`, `Scripts/UI/MissionHUD.cs` | Story missions in order (Freshers' Week, The Hustle), objective bar at the top, gold marker over where to go, rewards paid through Economy |
 | HUD | `Scripts/UI/DebugHUD.cs` | Temporary on-screen stats, prompts and messages |
 | Campus builder | `Editor/CampusBuilder.cs` | Menu **Freshers > Build Greybox Campus** builds the playable scene |
 
@@ -50,6 +51,7 @@ Things to try: go to the **Lecture theatre** on Monday 09:00, work a **Bakery sh
 ## Adding content without code
 
 - **New activity:** in the Project window, right-click in `Assets/Freshers/Data/Activities` > Create > Freshers > Activity. Fill in the fields, then add an empty GameObject to the scene with an **Activity Point** component and drag the asset in.
+- **New mission:** right-click > Create > Freshers > Mission, add steps (activity ids are the activity asset names, or `Sleep`), then drag it into the **Mission Tracker** list on `GameSystems`. Empty list = built-in Term 1 missions.
 - **Timetable:** select `GameSystems` in the scene and edit the slots on **Timetable Tracker**.
 - **Balance numbers:** rent, loan and overdraft are on **Economy**; drain rates are on **Player Stats**.
 
