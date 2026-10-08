@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c215553aad14030489efe0fff7cadcbe, type: 3}
+  m_Name: TrainerFlip
+  m_EditorClassIdentifier: Assembly-CSharp::Freshers.World.ActivityData
+  displayName: Trainer flip
+  prompt: Flip a pair of trainers
+  successMessage: "Sold them on. +\xA335 profit"
+  hoursCost: 1
+  openFromHour: 10
+  openToHour: 20
+  maxPerDay: 1
+  gradesDelta: 0
+  energyDelta: 0
+  repDelta: 2
+  stressDelta: 6
+  transactionType: 2
+  moneyPence: 3500
+  requiresLecture: 0
+  failChance: 0.25
+  failTransactionType: 7
+  failMoneyPence: 3000
+  failRepDelta: -4
+  failStressDelta: 10
+  failMessage: "They were fakes. -\xA330 and your Rep takes a hit."
