@@ -1,4 +1,4 @@
-# Freshers playtest guide (v0.4)
+# Freshers playtest guide (v0.5)
 
 Thanks for testing. This is an early build: blocky placeholder art, no sound yet. We want to know if the **game** is fun and clear.
 
@@ -16,9 +16,10 @@ Thanks for testing. This is an early build: blocky placeholder art, no sound yet
 - New in v0.2: pause menu, off-screen mission arrow, Uni Gym (cuts Stress), HUD fixed for small windows.
 - New in v0.3: other students walk around campus and talk. Walk up and press **E** to chat (once a day each: Rep +1 and a tip). When you sleep you get a **Day wrap-up** showing what changed.
 - New in v0.4: sound effects (press **M** to mute) and a **minimap** in the bottom-right corner (gold dot = where your mission is).
+- New in v0.5: 4 more missions and new places: Societies stall (by the SU), Party supplies (Corner Shop), Flat kitchen (Halls) and shifts at the DEGESH pop-up.
 - Stats: Grades, Energy, Rep, Stress, Money, Heat.
 - Timetable: miss a lecture and Grades drop. Rent leaves every Monday.
-- 4 missions: Freshers' Week, The Group Project, Flat Wars, The Hustle.
+- 8 missions. Week 1: Freshers' Week, The Group Project, Flat Wars, The Hustle. Week 2: Society Fair, Deadline Week, Flat Party, The DEGESH Drop.
 - Heat: pranks raise it. At level 2 security watch you (no more mischief), at level 3 you're fined.
 
 ## Try to do this (about 20 minutes)
@@ -41,4 +42,4 @@ Thanks for testing. This is an early build: blocky placeholder art, no sound yet
 ## Known issues
 - First load takes a while (about 45 MB). Later loads are cached.
 - Placeholder graphics and placeholder beep sounds.
-- Only Term 1, Week 1 content so far.
+- Only Term 1, Weeks 1-2 content so far.

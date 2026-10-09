@@ -142,6 +142,40 @@ namespace Freshers.EditorTools
                 a.successMessage = "Good session. Stress -15";
             });
 
+            // Week 2 activities
+            var society = Activity("JoinSociety", a =>
+            {
+                a.displayName = "Join a society"; a.prompt = "Sign up to a society (£5)"; a.hoursCost = 1f;
+                a.openFromHour = 12; a.openToHour = 20; a.maxPerDay = 1;
+                a.repDelta = 5f; a.stressDelta = -4f;
+                a.transactionType = TransactionType.Social; a.moneyPence = 500;
+                a.successMessage = "Signed up to the Afrobeats Dance Society. Rep +5";
+            });
+            var supplies = Activity("PartySupplies", a =>
+            {
+                a.displayName = "Party supplies"; a.prompt = "Buy party supplies (£15)"; a.hoursCost = 0.25f;
+                a.openFromHour = 8; a.openToHour = 23; a.maxPerDay = 1;
+                a.transactionType = TransactionType.Shop; a.moneyPence = 1500;
+                a.successMessage = "Crisps, cups and a speaker. Sorted.";
+            });
+            var party = Activity("HostParty", a =>
+            {
+                a.displayName = "Flat party"; a.prompt = "Host a flat party (after 20:00)"; a.hoursCost = 3f;
+                a.openFromHour = 20; a.openToHour = 24; a.maxPerDay = 1;
+                a.energyDelta = -20f; a.repDelta = 15f; a.stressDelta = -15f; a.heatDelta = 20f;
+                a.successMessage = "The flat party went off. Rep +15, Heat +20";
+                a.failChance = 0.25f; a.failStressDelta = 10f; a.failHeatDelta = 35f;
+                a.failMessage = "Noise complaint. Security shut it down. Heat +35";
+            });
+            var degesh = Activity("DegeshShift", a =>
+            {
+                a.displayName = "DEGESH shift"; a.prompt = "Work the DEGESH pop-up (3h)"; a.hoursCost = 3f;
+                a.openFromHour = 10; a.openToHour = 19; a.maxPerDay = 1;
+                a.energyDelta = -15f; a.repDelta = 4f; a.stressDelta = 3f;
+                a.transactionType = TransactionType.JobWage; a.moneyPence = 4000;
+                a.successMessage = "Shift at the DEGESH pop-up done. +£40, Rep +4";
+            });
+
             // Interaction pads in front of each building
             Pad<Bed>(world, "Pad_Bed", new Vector3(-28f, 0f, -12f), "Your room (bed)");
             Pad<ActivityPoint>(world, "Pad_Lecture", new Vector3(22f, 0f, -11f), "Lecture theatre").Activity = lecture;
@@ -151,6 +185,10 @@ namespace Freshers.EditorTools
             Pad<ActivityPoint>(world, "Pad_MealDeal", new Vector3(28f, 0f, 17f), "Meal deals").Activity = mealDeal;
             Pad<ActivityPoint>(world, "Pad_Prank", new Vector3(8f, 0f, -19f), "Flat 4B door").Activity = prank;
             Pad<ActivityPoint>(world, "Pad_Gym", new Vector3(-10f, 0f, 18f), "Uni gym").Activity = gym;
+            Pad<ActivityPoint>(world, "Pad_Society", new Vector3(-21f, 0f, 11f), "Societies stall").Activity = society;
+            Pad<ActivityPoint>(world, "Pad_Supplies", new Vector3(33f, 0f, 17f), "Party supplies").Activity = supplies;
+            Pad<ActivityPoint>(world, "Pad_Party", new Vector3(-21f, 0f, -12f), "Flat kitchen").Activity = party;
+            Pad<ActivityPoint>(world, "Pad_Degesh", new Vector3(47f, 0f, 24f), "DEGESH pop-up").Activity = degesh;
             Pad<ActivityPoint>(world, "Pad_Trainers", new Vector3(40f, 0f, 17f), "Trainer resale").Activity = trainers;
 
             // Player

@@ -10,7 +10,7 @@ namespace Freshers.Missions
         [Tooltip("Shown on the HUD, e.g. \"Grab a meal deal at the Corner Shop\"")]
         public string description = "Do something";
 
-        [Tooltip("ActivityData asset name (Lecture, MealDeal, BakeryShift, SUHangout, TrainerFlip, LibraryStudy, PrankRivals), Sleep, or a specific lecture as \"Lecture:<module name>\"")]
+        [Tooltip("ActivityData asset name (Lecture, MealDeal, BakeryShift, SUHangout, TrainerFlip, LibraryStudy, PrankRivals, Gym, JoinSociety, PartySupplies, HostParty, DegeshShift), Sleep, Chat (talk to a student), or a specific lecture as \"Lecture:<module name>\"")]
         public string activityId = "Lecture";
 
         [Min(1)] public int count = 1;

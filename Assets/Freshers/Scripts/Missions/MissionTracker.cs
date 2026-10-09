@@ -181,6 +181,40 @@ namespace Freshers.Missions
                     Step("Work bakery shifts", "BakeryShift", 2),
                     Step("Flip trainers at the DEGESH Pop-up", "TrainerFlip"),
                     Step("Revise in the library so your grades don't slip", "LibraryStudy")),
+
+                // ---------- Week 2 ----------
+
+                Make("Society Fair",
+                    "Every society wants your £5. Pick one and actually turn up.",
+                    0, 10f, 0f,
+                    "You've got a society now. People know your name.",
+                    Step("Sign up at the Societies stall by the SU (12:00-20:00)", "JoinSociety"),
+                    Step("Chat to students around campus (walk up, press E)", "Chat", 3),
+                    Step("Go to the society social at the SU bar", "SUHangout")),
+
+                Make("Deadline Week",
+                    "Your first essay is due. You haven't started. Classic.",
+                    0, 0f, 10f,
+                    "Essay submitted at 23:59. Grades +10",
+                    Step("Write the essay in the library", "LibraryStudy", 3),
+                    Step("Get feedback at Academic Writing (Tue 11:00)", "Lecture:Academic Writing"),
+                    Step("Burn off the stress at the Uni Gym", "Gym")),
+
+                Make("Flat Party",
+                    "Your flat wants a party and somehow you're hosting. Don't let security shut it down.",
+                    0, 20f, 0f,
+                    "Talk of the halls. Rep +20",
+                    Step("Buy party supplies at the Corner Shop", "PartySupplies"),
+                    Step("Invite people: chat to students", "Chat", 2),
+                    Step("Host the party in your flat kitchen (after 20:00)", "HostParty")),
+
+                Make("The DEGESH Drop",
+                    "DEGESH is dropping a new line on campus and they need hands on deck.",
+                    6000, 10f, 0f,
+                    "The drop sold out. DEGESH owes you one. +£60",
+                    Step("Work shifts at the DEGESH pop-up (10:00-19:00)", "DegeshShift", 2),
+                    Step("Flip a pair of trainers for the resale table", "TrainerFlip"),
+                    Step("Get some sleep, you've earned it", "Sleep")),
             };
         }
 

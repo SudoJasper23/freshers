@@ -24,7 +24,7 @@ This repo is the **week 1 starter**: a greybox campus you can walk around, with 
 | Sound | `Scripts/Core/SoundFx.cs` | Synthesised placeholder SFX (interact, money in/out, messages, mission, footsteps); M mutes; real clips can be dropped into its fields |
 | Minimap | `Scripts/UI/Minimap.cs` | Top-down camera into a RenderTexture, bottom-right; player arrow and gold mission dot |
 | HUD layout | `Scripts/UI/HudLayout.cs` | Shared positions so HUD pieces never overlap in small browser windows; MissionHUD adds an off-screen arrow + distance |
-| Missions | `Scripts/Missions/*`, `Scripts/UI/MissionHUD.cs` | Story missions in order (Freshers' Week, The Group Project, Flat Wars, The Hustle), objective bar at the top, gold marker over where to go, rewards paid through Economy |
+| Missions | `Scripts/Missions/*`, `Scripts/UI/MissionHUD.cs` | Story missions in order. Week 1: Freshers' Week, The Group Project, Flat Wars, The Hustle. Week 2: Society Fair, Deadline Week, Flat Party, The DEGESH Drop, objective bar at the top, gold marker over where to go, rewards paid through Economy |
 | HUD | `Scripts/UI/DebugHUD.cs` | Temporary on-screen stats, prompts and messages |
 | Campus builder | `Editor/CampusBuilder.cs` | Menu **Freshers > Build Greybox Campus** builds the playable scene |
 
@@ -59,7 +59,7 @@ Things to try: go to the **Lecture theatre** on Monday 09:00, work a **Bakery sh
 ## Adding content without code
 
 - **New activity:** in the Project window, right-click in `Assets/Freshers/Data/Activities` > Create > Freshers > Activity. Fill in the fields, then add an empty GameObject to the scene with an **Activity Point** component and drag the asset in.
-- **New mission:** right-click > Create > Freshers > Mission, add steps (activity ids are the activity asset names, or `Sleep`), then drag it into the **Mission Tracker** list on `GameSystems`. Empty list = built-in Term 1 missions.
+- **New mission:** right-click > Create > Freshers > Mission, add steps (activity ids are the activity asset names, `Sleep`, or `Chat`), then drag it into the **Mission Tracker** list on `GameSystems`. Empty list = built-in Term 1 missions.
 - **Timetable:** select `GameSystems` in the scene and edit the slots on **Timetable Tracker**.
 - **Balance numbers:** rent, loan and overdraft are on **Economy**; drain rates are on **Player Stats**.
 
