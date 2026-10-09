@@ -52,11 +52,13 @@ namespace Freshers.UI
             var step = MissionTracker.Instance != null ? MissionTracker.Instance.CurrentStep : null;
             if (step != null)
             {
+                // "Lecture:Seminar" etc. all happen at the lecture theatre pad.
+                string id = step.activityId.StartsWith("Lecture:") ? "Lecture" : step.activityId;
                 foreach (var it in Interactable.All)
                 {
                     if (it == null) continue;
-                    if (it is ActivityPoint ap && ap.Activity != null && ap.Activity.name == step.activityId) { target = it; break; }
-                    if (it is Bed && step.activityId == "Sleep") { target = it; break; }
+                    if (it is ActivityPoint ap && ap.Activity != null && ap.Activity.name == id) { target = it; break; }
+                    if (it is Bed && id == "Sleep") { target = it; break; }
                 }
             }
             if (marker != null) marker.gameObject.SetActive(target != null);

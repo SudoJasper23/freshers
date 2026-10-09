@@ -115,6 +115,9 @@ namespace Freshers.Missions
                 reward += $" Rep +{m.rewardRep}";
             }
 
+            if (!Mathf.Approximately(m.rewardGrades, 0f) && PlayerStats.Instance != null)
+                PlayerStats.Instance.Change(StatType.Grades, m.rewardGrades);
+
             string done = string.IsNullOrEmpty(m.completeMessage) ? $"Mission complete: {m.title}." : m.completeMessage;
             Notify.Show(done + reward);
 
@@ -146,7 +149,7 @@ namespace Freshers.Missions
             {
                 Make("Freshers' Week",
                     "Survive day one: get to class, get fed, get paid, make friends.",
-                    5000, 10f,
+                    5000, 10f, 0f,
                     "Freshers' Week survived. Welcome to uni.",
                     Step("Attend your first lecture (Lecture theatre, Mon 09:00)", "Lecture"),
                     Step("Grab a meal deal at the Corner Shop", "MealDeal"),
@@ -154,9 +157,25 @@ namespace Freshers.Missions
                     Step("Meet people at the SU bar (after 12:00)", "SUHangout"),
                     Step("Get some sleep in your room (after 20:00)", "Sleep")),
 
+                Make("The Group Project",
+                    "You've been put in a group of three. The other two have gone quiet. Carry it.",
+                    2000, 5f, 8f,
+                    "Group project submitted. You did all of it. Grades +8",
+                    Step("Prep the project in the library", "LibraryStudy", 2),
+                    Step("Turn up to Group Project Lab (Wed 10:00)", "Lecture:Group Project Lab"),
+                    Step("Present it at the Seminar (Fri 09:00)", "Lecture:Seminar")),
+
+                Make("Flat Wars",
+                    "The flat next door keeps nicking your milk. Time to respond.",
+                    0, 15f, 0f,
+                    "Flat Wars won. Your flat is legendary.",
+                    Step("Prank the rival flat (after 18:00, one a night)", "PrankRivals", 2),
+                    Step("Celebrate at the SU bar", "SUHangout"),
+                    Step("Lie low and sleep it off", "Sleep")),
+
                 Make("The Hustle",
                     "Rent comes out every Monday. Get your money up.",
-                    3000, 5f,
+                    3000, 5f, 0f,
                     "Bills paid, bag secured.",
                     Step("Work bakery shifts", "BakeryShift", 2),
                     Step("Flip trainers at the DEGESH Pop-up", "TrainerFlip"),
@@ -164,7 +183,7 @@ namespace Freshers.Missions
             };
         }
 
-        static MissionData Make(string title, string intro, int rewardPence, float rewardRep, string done, params MissionStep[] steps)
+        static MissionData Make(string title, string intro, int rewardPence, float rewardRep, float rewardGrades, string done, params MissionStep[] steps)
         {
             var m = ScriptableObject.CreateInstance<MissionData>();
             m.name = title;
@@ -172,6 +191,7 @@ namespace Freshers.Missions
             m.intro = intro;
             m.rewardPence = rewardPence;
             m.rewardRep = rewardRep;
+            m.rewardGrades = rewardGrades;
             m.completeMessage = done;
             m.steps = new List<MissionStep>(steps);
             return m;

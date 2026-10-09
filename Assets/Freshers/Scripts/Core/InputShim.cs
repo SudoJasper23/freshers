@@ -9,7 +9,8 @@ namespace Freshers.Core
     /// One place for all input. Works with the new Input System (Unity 6 default)
     /// and the old Input Manager, so the project runs whichever is enabled.
     /// Controls: WASD/arrows move, Shift run, hold right mouse to look,
-    /// mouse wheel zoom, E interact, Tab fast-forward time, F5 save, F9 load, F10 new game.
+    /// mouse wheel zoom, E interact, hold F fast-forward time, K save, L load, N new game.
+    /// No F-keys or Tab: browsers grab those (F5 reloads the page), and Freshers ships on the web.
     /// </summary>
     public static class InputShim
     {
@@ -41,10 +42,10 @@ namespace Freshers.Core
 
         public static bool Run => K != null && K.leftShiftKey.isPressed;
         public static bool InteractPressed => K != null && K.eKey.wasPressedThisFrame;
-        public static bool FastForward => K != null && K.tabKey.isPressed;
-        public static bool SavePressed => K != null && K.f5Key.wasPressedThisFrame;
-        public static bool LoadPressed => K != null && K.f9Key.wasPressedThisFrame;
-        public static bool NewGamePressed => K != null && K.f10Key.wasPressedThisFrame;
+        public static bool FastForward => K != null && K.fKey.isPressed;
+        public static bool SavePressed => K != null && K.kKey.wasPressedThisFrame;
+        public static bool LoadPressed => K != null && K.lKey.wasPressedThisFrame;
+        public static bool NewGamePressed => K != null && K.nKey.wasPressedThisFrame;
 #else
         public static Vector2 Move() =>
             Vector2.ClampMagnitude(new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")), 1f);
@@ -56,10 +57,10 @@ namespace Freshers.Core
 
         public static bool Run => Input.GetKey(KeyCode.LeftShift);
         public static bool InteractPressed => Input.GetKeyDown(KeyCode.E);
-        public static bool FastForward => Input.GetKey(KeyCode.Tab);
-        public static bool SavePressed => Input.GetKeyDown(KeyCode.F5);
-        public static bool LoadPressed => Input.GetKeyDown(KeyCode.F9);
-        public static bool NewGamePressed => Input.GetKeyDown(KeyCode.F10);
+        public static bool FastForward => Input.GetKey(KeyCode.F);
+        public static bool SavePressed => Input.GetKeyDown(KeyCode.K);
+        public static bool LoadPressed => Input.GetKeyDown(KeyCode.L);
+        public static bool NewGamePressed => Input.GetKeyDown(KeyCode.N);
 #endif
     }
 }

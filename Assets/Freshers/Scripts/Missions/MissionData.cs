@@ -10,7 +10,7 @@ namespace Freshers.Missions
         [Tooltip("Shown on the HUD, e.g. \"Grab a meal deal at the Corner Shop\"")]
         public string description = "Do something";
 
-        [Tooltip("ActivityData asset name (Lecture, MealDeal, BakeryShift, SUHangout, TrainerFlip, LibraryStudy) or Sleep")]
+        [Tooltip("ActivityData asset name (Lecture, MealDeal, BakeryShift, SUHangout, TrainerFlip, LibraryStudy, PrankRivals), Sleep, or a specific lecture as \"Lecture:<module name>\"")]
         public string activityId = "Lecture";
 
         [Min(1)] public int count = 1;
@@ -30,6 +30,7 @@ namespace Freshers.Missions
         [Header("Reward")]
         [Min(0)] public int rewardPence;
         public float rewardRep;
+        public float rewardGrades;
         [TextArea] public string completeMessage;
     }
 }

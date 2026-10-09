@@ -1,0 +1,36 @@
+# Freshers playtest guide (v0.1)
+
+Thanks for testing. This is an early build: blocky placeholder art, no sound yet. We want to know if the **game** is fun and clear.
+
+## How to play
+- **Click** the game to start (needed for the keyboard to work in the browser).
+- **WASD** move, **Shift** run, hold **right mouse** to look, **mouse wheel** zoom.
+- Walk onto a **yellow pad** and press **E** to do things.
+- Follow the **gold spinning marker** for your current mission (top of the screen).
+- Hold **F** to fast-forward time. **K** save, **L** load, **N** twice for a new game.
+
+## What's in this build
+- 4 campus zones: Halls, Lecture Block + Library, Students' Union, High Street (Bakery, Corner Shop, DEGESH Pop-up), plus the rival Flat 4B.
+- Stats: Grades, Energy, Rep, Stress, Money, Heat.
+- Timetable: miss a lecture and Grades drop. Rent leaves every Monday.
+- 4 missions: Freshers' Week, The Group Project, Flat Wars, The Hustle.
+- Heat: pranks raise it. At level 2 security watch you (no more mischief), at level 3 you're fined.
+
+## Try to do this (about 20 minutes)
+1. Finish **Freshers' Week** (lecture at 09:00 Monday, meal deal, bakery shift, SU, sleep).
+2. Start **The Group Project** and get to the Wednesday lab.
+3. Prank the rival flat at night. Try to get caught on purpose and see what Heat does.
+4. Let your Energy run out, or skip lectures until Grades get low.
+
+## Tell us (send answers to Sodeeq or Umar)
+1. In the first 2 minutes, did you understand what to do? What confused you?
+2. What was the most fun moment? The most boring?
+3. Did anything feel unfair (money, energy, heat, grades)?
+4. Did anything break, get stuck, or look wrong? (Screenshot + what you pressed.)
+5. Would you play a finished version? What would make you tell a mate about it?
+6. Your browser + laptop/PC (e.g. Chrome on Windows laptop).
+
+## Known issues
+- First load takes a while (about 45 MB). Later loads are cached.
+- Placeholder graphics and no audio yet.
+- Only Term 1, Week 1 content so far.

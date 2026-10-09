@@ -14,13 +14,14 @@ namespace Freshers.Core
         public float hour;
         public StatsData stats;
         public int balancePence;
+        public float heat;
         public List<string> attendedLectures;
         public Vector3 playerPosition;
     }
 
     /// <summary>
     /// Local saves via PlayerPrefs (works in the browser build too).
-    /// F5 save, F9 load, F10 new game. Autosaves when you sleep.
+    /// K save, L load, N twice for a new game. Autosaves when you sleep.
     /// Cloud saves (Supabase / Unity Cloud Save) replace this later.
     /// </summary>
     [DefaultExecutionOrder(100)]
@@ -32,6 +33,8 @@ namespace Freshers.Core
         public static bool HasSave => PlayerPrefs.HasKey(SaveKey);
 
         [SerializeField] bool loadOnStart = true;
+
+        float newGameAskedAt = -10f;
 
         void Awake()
         {
@@ -53,7 +56,12 @@ namespace Freshers.Core
         {
             if (InputShim.SavePressed) Save();
             if (InputShim.LoadPressed) Load();
-            if (InputShim.NewGamePressed) NewGame();
+            if (InputShim.NewGamePressed)
+            {
+                // Ask twice so a stray key press can't wipe a save.
+                if (Time.unscaledTime - newGameAskedAt < 3f) NewGame();
+                else { newGameAskedAt = Time.unscaledTime; Notify.Show("Press N again to delete your save and start a new game"); }
+            }
         }
 
         public void Save()
@@ -65,6 +73,7 @@ namespace Freshers.Core
                 hour = GameClock.Instance.Hour,
                 stats = PlayerStats.Instance.Export(),
                 balancePence = Economy.Instance.BalancePence,
+                heat = HeatSystem.Instance != null ? HeatSystem.Instance.Heat : 0f,
                 attendedLectures = TimetableTracker.Instance != null ? TimetableTracker.Instance.ExportAttended() : null,
                 playerPosition = player != null ? player.transform.position : Vector3.zero,
             };
@@ -84,6 +93,7 @@ namespace Freshers.Core
             GameClock.Instance.Paused = false;
             PlayerStats.Instance.Import(data.stats);
             Economy.Instance.LoadBalance(data.balancePence);
+            if (HeatSystem.Instance != null) HeatSystem.Instance.Load(data.heat);
             if (TimetableTracker.Instance != null) TimetableTracker.Instance.ImportAttended(data.attendedLectures);
 
             var player = FindAnyObjectByType<PlayerController>();
