@@ -18,6 +18,8 @@ This repo is the **week 1 starter**: a greybox campus you can walk around, with 
 | Activities | `Scripts/World/ActivityData.cs` | Data assets for lectures, shifts, food, SU, hustles. Add new ones with no code |
 | Heat | `Scripts/Core/HeatSystem.cs` | Wanted level: mischief adds heat, level 2 security block more mischief, level 3 fine through Economy, cools over time |
 | Start screen | `Scripts/UI/StartScreen.cs` | Title + how to play, freezes the game until the first click (gives the browser keyboard focus) |
+| Pause menu | `Scripts/UI/PauseMenu.cs` | P / Esc: controls, timetable, mission list, Save / Load / New game buttons |
+| HUD layout | `Scripts/UI/HudLayout.cs` | Shared positions so HUD pieces never overlap in small browser windows; MissionHUD adds an off-screen arrow + distance |
 | Missions | `Scripts/Missions/*`, `Scripts/UI/MissionHUD.cs` | Story missions in order (Freshers' Week, The Group Project, Flat Wars, The Hustle), objective bar at the top, gold marker over where to go, rewards paid through Economy |
 | HUD | `Scripts/UI/DebugHUD.cs` | Temporary on-screen stats, prompts and messages |
 | Campus builder | `Editor/CampusBuilder.cs` | Menu **Freshers > Build Greybox Campus** builds the playable scene |
@@ -46,7 +48,7 @@ This repo is the **week 1 starter**: a greybox campus you can walk around, with 
 2. Top menu: **Freshers > Build Greybox Campus**.
 3. Press **Play**.
 
-Controls: WASD move, Shift run, hold right mouse to look, mouse wheel zoom, E interact, hold F to fast-forward time, K save, L load, N twice for a new game.
+Controls: WASD move, Shift run, hold right mouse to look, mouse wheel zoom, E interact, hold F to fast-forward time, K save, L load, N twice for a new game, P or Esc pause.
 
 Things to try: go to the **Lecture theatre** on Monday 09:00, work a **Bakery shift**, grab a **Meal deal**, flip **trainers** (25% chance they're fakes), hang out at the **SU**, then sleep in **Your room** after 20:00. Skip a lecture and watch Grades drop. Wait until Monday for rent.
 

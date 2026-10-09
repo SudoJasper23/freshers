@@ -12,11 +12,18 @@ namespace Freshers.UI
     [DefaultExecutionOrder(200)] // after SaveManager, which unpauses the clock when it loads a save
     public class StartScreen : MonoBehaviour
     {
-        public const string Version = "Playtest v0.1";
+        public const string Version = "Playtest v0.2";
+
+        /// <summary>True while the title card is up (the pause menu stays shut until it goes).</summary>
+        public static bool IsShowing { get; private set; }
 
         bool showing = true;
         GUIStyle title, sub, body, small;
         PlayerController player;
+
+        void Awake() => IsShowing = true;
+
+        void OnDestroy() => IsShowing = false;
 
         void Start()
         {
@@ -26,6 +33,8 @@ namespace Freshers.UI
 
         void SetFrozen(bool frozen)
         {
+            IsShowing = frozen;
+            InputShim.Blocked = frozen;
             if (GameClock.Instance != null) GameClock.Instance.Paused = frozen;
             if (player != null) player.InputLocked = frozen;
             var interactor = FindAnyObjectByType<PlayerInteractor>();
@@ -74,7 +83,7 @@ namespace Freshers.UI
                 "Walk onto a yellow pad and press <b>E</b> to do things.\n\n" +
                 "<b>WASD</b> move  -  <b>Shift</b> run  -  hold <b>Right mouse</b> look  -  <b>Wheel</b> zoom\n" +
                 "<b>E</b> interact  -  hold <b>F</b> fast-forward time\n" +
-                "<b>K</b> save  -  <b>L</b> load  -  <b>N</b> twice for a new game\n\n" +
+                "<b>P</b> or <b>Esc</b> pause: help, timetable, save and load\n\n" +
                 "Mischief builds <b>Heat</b>. Too much and campus security step in.",
                 body);
 

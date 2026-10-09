@@ -39,14 +39,15 @@ namespace Freshers.UI
             var economy = Economy.Instance;
             if (clock == null || stats == null || economy == null) return;
 
+            if (PauseMenu.IsOpen) return;
+
             EnsureStyles();
-            float scale = Mathf.Max(1f, Screen.height / 900f);
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            float w = Screen.width / scale;
-            float h = Screen.height / scale;
+            HudLayout.Begin();
+            float w = HudLayout.Width;
+            float h = HudLayout.Height;
 
             // Status panel
-            Panel(new Rect(12, 12, 310, 262));
+            Panel(HudLayout.Stats);
             GUI.Label(new Rect(24, 18, 290, 24), $"Day {clock.Day} - {clock.Weekday} - Week {clock.Week}", title);
             string ff = clock.IsFastForwarding ? "  <color=#ffd166>>> fast</color>" : "";
             GUI.Label(new Rect(24, 44, 290, 22), $"{clock.TimeText}  ({clock.Period}){ff}", label);
@@ -81,13 +82,13 @@ namespace Freshers.UI
             }
 
             // Messages, top right
-            float my = 16f;
+            float my = HudLayout.NotifyTop;
             float now = Time.realtimeSinceStartup;
             var recent = Notify.Recent;
             for (int i = recent.Count - 1; i >= 0; i--)
             {
                 if (now - recent[i].Time > messageSeconds) continue;
-                var r = new Rect(w - 392f, my, 380f, 30f);
+                var r = new Rect(w - HudLayout.Margin - HudLayout.NotifyWidth, my, HudLayout.NotifyWidth, 30f);
                 Panel(r);
                 GUI.Label(new Rect(r.x + 10, r.y + 5, r.width - 20, r.height), recent[i].Text, small);
                 my += 34f;
@@ -103,17 +104,12 @@ namespace Freshers.UI
             if (showControls)
             {
                 GUI.Label(new Rect(16, h - 26, 900, 22),
-                    "WASD move - Shift run - hold Right Mouse to look - wheel zoom - E interact - hold F fast-forward - K save - L load - N new game",
+                    "WASD move - Shift run - E interact - hold F fast-forward - P pause, help & save",
                     small);
             }
         }
 
-        static void Panel(Rect r)
-        {
-            GUI.color = new Color(0f, 0f, 0f, 0.55f);
-            GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = Color.white;
-        }
+        static void Panel(Rect r) => HudLayout.Panel(r);
 
         void Bar(ref float y, string name, float value, Color color, string note = null)
         {

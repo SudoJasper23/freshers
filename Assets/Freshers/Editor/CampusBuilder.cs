@@ -68,6 +68,7 @@ namespace Freshers.EditorTools
             Building(world, "Bakery", new Vector3(16f, 0f, 24f), new Vector3(8f, 5f, 8f), "Shop", new Color(0.85f, 0.75f, 0.55f));
             Building(world, "Corner Shop", new Vector3(28f, 0f, 24f), new Vector3(8f, 5f, 8f), "Shop", new Color(0.85f, 0.75f, 0.55f));
             Building(world, "Flat 4B (rivals)", new Vector3(8f, 0f, -26f), new Vector3(8f, 7f, 8f), "RivalFlat", new Color(0.55f, 0.6f, 0.45f));
+            Building(world, "Uni Gym", new Vector3(-10f, 0f, 26f), new Vector3(10f, 6f, 8f), "Gym", new Color(0.3f, 0.55f, 0.6f));
             Building(world, "DEGESH Pop-up", new Vector3(40f, 0f, 24f), new Vector3(8f, 4f, 8f), "Degesh", DegeshBlue);
 
             Trees(world);
@@ -132,6 +133,15 @@ namespace Freshers.EditorTools
                 a.failMessage = "Caught in the act. Security have your name. Heat +45";
             });
 
+            var gym = Activity("Gym", a =>
+            {
+                a.displayName = "Gym"; a.prompt = "Work out at the uni gym (£3)"; a.hoursCost = 1f;
+                a.openFromHour = 6; a.openToHour = 22; a.maxPerDay = 1;
+                a.energyDelta = -12f; a.repDelta = 1f; a.stressDelta = -15f;
+                a.transactionType = TransactionType.Shop; a.moneyPence = 300;
+                a.successMessage = "Good session. Stress -15";
+            });
+
             // Interaction pads in front of each building
             Pad<Bed>(world, "Pad_Bed", new Vector3(-28f, 0f, -12f), "Your room (bed)");
             Pad<ActivityPoint>(world, "Pad_Lecture", new Vector3(22f, 0f, -11f), "Lecture theatre").Activity = lecture;
@@ -140,6 +150,7 @@ namespace Freshers.EditorTools
             Pad<ActivityPoint>(world, "Pad_Bakery", new Vector3(16f, 0f, 17f), "Bakery job").Activity = bakery;
             Pad<ActivityPoint>(world, "Pad_MealDeal", new Vector3(28f, 0f, 17f), "Meal deals").Activity = mealDeal;
             Pad<ActivityPoint>(world, "Pad_Prank", new Vector3(8f, 0f, -19f), "Flat 4B door").Activity = prank;
+            Pad<ActivityPoint>(world, "Pad_Gym", new Vector3(-10f, 0f, 18f), "Uni gym").Activity = gym;
             Pad<ActivityPoint>(world, "Pad_Trainers", new Vector3(40f, 0f, 17f), "Trainer resale").Activity = trainers;
 
             // Player
@@ -188,6 +199,7 @@ namespace Freshers.EditorTools
             systems.AddComponent<MissionTracker>();
             systems.AddComponent<MissionHUD>();
             systems.AddComponent<StartScreen>();
+            systems.AddComponent<PauseMenu>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuild(ScenePath);

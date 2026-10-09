@@ -47,6 +47,7 @@ namespace Freshers.Missions
         public int StepProgress => state.progress;
         public int MissionNumber => state.mission + 1;
         public int MissionCount => missions.Count;
+        public IReadOnlyList<MissionData> Missions => missions;
 
         void Awake()
         {

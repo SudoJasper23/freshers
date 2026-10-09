@@ -1,4 +1,4 @@
-# Freshers playtest guide (v0.1)
+# Freshers playtest guide (v0.2)
 
 Thanks for testing. This is an early build: blocky placeholder art, no sound yet. We want to know if the **game** is fun and clear.
 
@@ -7,10 +7,13 @@ Thanks for testing. This is an early build: blocky placeholder art, no sound yet
 - **WASD** move, **Shift** run, hold **right mouse** to look, **mouse wheel** zoom.
 - Walk onto a **yellow pad** and press **E** to do things.
 - Follow the **gold spinning marker** for your current mission (top of the screen).
-- Hold **F** to fast-forward time. **K** save, **L** load, **N** twice for a new game.
+- Hold **F** to fast-forward time.
+- Press **P** or **Esc** to pause. The pause menu has the controls, your timetable, mission progress, and Save / Load / New game.
+- Follow the **gold spinning marker**. When it's off screen, a gold arrow at the edge of the screen points the way, with the distance in metres.
 
 ## What's in this build
-- 4 campus zones: Halls, Lecture Block + Library, Students' Union, High Street (Bakery, Corner Shop, DEGESH Pop-up), plus the rival Flat 4B.
+- 4 campus zones: Halls, Lecture Block + Library, Students' Union, High Street (Bakery, Corner Shop, DEGESH Pop-up), plus the rival Flat 4B and the Uni Gym.
+- New in v0.2: pause menu, off-screen mission arrow, Uni Gym (cuts Stress), HUD fixed for small windows.
 - Stats: Grades, Energy, Rep, Stress, Money, Heat.
 - Timetable: miss a lecture and Grades drop. Rent leaves every Monday.
 - 4 missions: Freshers' Week, The Group Project, Flat Wars, The Hustle.
