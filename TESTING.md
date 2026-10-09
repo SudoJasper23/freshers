@@ -1,4 +1,4 @@
-# Freshers playtest guide (v0.2)
+# Freshers playtest guide (v0.3)
 
 Thanks for testing. This is an early build: blocky placeholder art, no sound yet. We want to know if the **game** is fun and clear.
 
@@ -14,6 +14,7 @@ Thanks for testing. This is an early build: blocky placeholder art, no sound yet
 ## What's in this build
 - 4 campus zones: Halls, Lecture Block + Library, Students' Union, High Street (Bakery, Corner Shop, DEGESH Pop-up), plus the rival Flat 4B and the Uni Gym.
 - New in v0.2: pause menu, off-screen mission arrow, Uni Gym (cuts Stress), HUD fixed for small windows.
+- New in v0.3: other students walk around campus and talk. Walk up and press **E** to chat (once a day each: Rep +1 and a tip). When you sleep you get a **Day wrap-up** showing what changed.
 - Stats: Grades, Energy, Rep, Stress, Money, Heat.
 - Timetable: miss a lecture and Grades drop. Rent leaves every Monday.
 - 4 missions: Freshers' Week, The Group Project, Flat Wars, The Hustle.
@@ -23,7 +24,9 @@ Thanks for testing. This is an early build: blocky placeholder art, no sound yet
 1. Finish **Freshers' Week** (lecture at 09:00 Monday, meal deal, bakery shift, SU, sleep).
 2. Start **The Group Project** and get to the Wednesday lab.
 3. Prank the rival flat at night. Try to get caught on purpose and see what Heat does.
-4. Let your Energy run out, or skip lectures until Grades get low.
+4. Chat to at least 3 students. Did their tips help?
+5. Sleep and read the Day wrap-up. Was it useful?
+6. Let your Energy run out, or skip lectures until Grades get low.
 
 ## Tell us (send answers to Sodeeq or Umar)
 1. In the first 2 minutes, did you understand what to do? What confused you?

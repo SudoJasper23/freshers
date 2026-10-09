@@ -12,7 +12,7 @@ namespace Freshers.UI
     [DefaultExecutionOrder(200)] // after SaveManager, which unpauses the clock when it loads a save
     public class StartScreen : MonoBehaviour
     {
-        public const string Version = "Playtest v0.2";
+        public const string Version = "Playtest v0.3";
 
         /// <summary>True while the title card is up (the pause menu stays shut until it goes).</summary>
         public static bool IsShowing { get; private set; }

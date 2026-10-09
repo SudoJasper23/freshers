@@ -19,6 +19,8 @@ This repo is the **week 1 starter**: a greybox campus you can walk around, with 
 | Heat | `Scripts/Core/HeatSystem.cs` | Wanted level: mischief adds heat, level 2 security block more mischief, level 3 fine through Economy, cools over time |
 | Start screen | `Scripts/UI/StartScreen.cs` | Title + how to play, freezes the game until the first click (gives the browser keyboard focus) |
 | Pause menu | `Scripts/UI/PauseMenu.cs` | P / Esc: controls, timetable, mission list, Save / Load / New game buttons |
+| Day wrap-up | `Scripts/UI/DayReport.cs` | Card after sleeping: money, Grades, Rep, Stress, Heat changes, what you did, missions finished |
+| Students | `Scripts/World/NpcSpawner.cs`, `StudentNpc.cs` | Wandering students on a path graph with speech bubbles; E to chat once a day (Rep +1, gameplay tip) |
 | HUD layout | `Scripts/UI/HudLayout.cs` | Shared positions so HUD pieces never overlap in small browser windows; MissionHUD adds an off-screen arrow + distance |
 | Missions | `Scripts/Missions/*`, `Scripts/UI/MissionHUD.cs` | Story missions in order (Freshers' Week, The Group Project, Flat Wars, The Hustle), objective bar at the top, gold marker over where to go, rewards paid through Economy |
 | HUD | `Scripts/UI/DebugHUD.cs` | Temporary on-screen stats, prompts and messages |
@@ -79,5 +81,8 @@ Things to try: go to the **Lecture theatre** on Monday 09:00, work a **Bakery sh
 | Pick co-op stack: Netcode + Relay or Photon Fusion; spike a 2-player test | Umar |
 
 ## Playtesting
+
+Build with **Freshers > Build WebGL (fast playtest)**: same output folder, much quicker build (skips the heavy optimisation pass, settings restored afterwards). Use **Build WebGL** for the public demo.
+
 
 See [TESTING.md](TESTING.md) for the tester guide and feedback questions to send with the itch.io link.

@@ -200,6 +200,8 @@ namespace Freshers.EditorTools
             systems.AddComponent<MissionHUD>();
             systems.AddComponent<StartScreen>();
             systems.AddComponent<PauseMenu>();
+            systems.AddComponent<DayReport>();
+            systems.AddComponent<NpcSpawner>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuild(ScenePath);
