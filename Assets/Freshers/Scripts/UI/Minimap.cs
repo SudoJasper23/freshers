@@ -61,7 +61,11 @@ namespace Freshers.UI
 
             HudLayout.Begin();
             float w = HudLayout.Width, h = HudLayout.Height;
-            var r = new Rect(w - size - HudLayout.Margin, h - size - 40f, size, size);
+            if (TouchControls.Active && HudLayout.Stats.yMax + 160f > h - 150f) return; // small phone: no room
+            // On phones the bottom right is taken by the touch buttons, so the map sits under the stats panel.
+            var r = TouchControls.Active
+                ? new Rect(HudLayout.Margin, HudLayout.Stats.yMax + 10f, 140f, 140f)
+                : new Rect(w - size - HudLayout.Margin, h - size - 40f, size, size);
 
             HudLayout.Panel(new Rect(r.x - 3f, r.y - 3f, r.width + 6f, r.height + 6f), 0.7f);
             GUI.DrawTexture(r, rt, ScaleMode.StretchToFill, false);

@@ -189,6 +189,8 @@ namespace Freshers.EditorTools
             Pad<ActivityPoint>(world, "Pad_Supplies", new Vector3(33f, 0f, 17f), "Party supplies").Activity = supplies;
             Pad<ActivityPoint>(world, "Pad_Party", new Vector3(-21f, 0f, -12f), "Flat kitchen").Activity = party;
             Pad<ActivityPoint>(world, "Pad_Degesh", new Vector3(47f, 0f, 24f), "DEGESH pop-up").Activity = degesh;
+            Pad<ShopPoint>(world, "Pad_DegeshShop", new Vector3(34f, 0f, 24f), "DEGESH shop");
+            Pad<HousingPoint>(world, "Pad_Housing", new Vector3(-35f, 0f, -12f), "Accommodation office");
             Pad<ActivityPoint>(world, "Pad_Trainers", new Vector3(40f, 0f, 17f), "Trainer resale").Activity = trainers;
 
             // Player
@@ -242,6 +244,9 @@ namespace Freshers.EditorTools
             systems.AddComponent<NpcSpawner>();
             systems.AddComponent<SoundFx>();
             systems.AddComponent<Minimap>();
+            systems.AddComponent<PlayerProfile>();
+            systems.AddComponent<ChoiceMenu>();
+            systems.AddComponent<TouchControls>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuild(ScenePath);
@@ -254,6 +259,9 @@ namespace Freshers.EditorTools
         public static void DeleteSave()
         {
             PlayerPrefs.DeleteKey("freshers_save_v1");
+            PlayerPrefs.DeleteKey("freshers_missions_v1");
+            PlayerPrefs.DeleteKey("freshers_progress_v1");
+            PlayerPrefs.DeleteKey("freshers_profile_v1");
             PlayerPrefs.Save();
             Debug.Log("[Freshers] Save data deleted.");
         }

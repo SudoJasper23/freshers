@@ -1,45 +1,48 @@
-# Freshers playtest guide (v0.5)
+# Freshers: public playtest guide (v1.0)
 
-Thanks for testing. This is an early build: blocky placeholder art, no sound yet. We want to know if the **game** is fun and clear.
+Thanks for playing. This is an early build: blocky placeholder art and beep sounds. We want to know if the **game** is fun and clear.
 
-## How to play
-- **Click** the game to start (needed for the keyboard to work in the browser).
-- **WASD** move, **Shift** run, hold **right mouse** to look, **mouse wheel** zoom.
-- Walk onto a **yellow pad** and press **E** to do things.
-- Follow the **gold spinning marker** for your current mission (top of the screen).
-- Hold **F** to fast-forward time.
-- Press **P** or **Esc** to pause. The pause menu has the controls, your timetable, mission progress, and Save / Load / New game.
-- Follow the **gold spinning marker**. When it's off screen, a gold arrow at the edge of the screen points the way, with the distance in metres.
+## Start
+- Open the link and press **Run game**. On a phone, turn it **sideways**.
+- Create your fresher (name, skin tone, hair), then press **PLAY**.
 
-## What's in this build
-- 4 campus zones: Halls, Lecture Block + Library, Students' Union, High Street (Bakery, Corner Shop, DEGESH Pop-up), plus the rival Flat 4B and the Uni Gym.
-- New in v0.2: pause menu, off-screen mission arrow, Uni Gym (cuts Stress), HUD fixed for small windows.
-- New in v0.3: other students walk around campus and talk. Walk up and press **E** to chat (once a day each: Rep +1 and a tip). When you sleep you get a **Day wrap-up** showing what changed.
-- New in v0.4: sound effects (press **M** to mute) and a **minimap** in the bottom-right corner (gold dot = where your mission is).
-- New in v0.5: 4 more missions and new places: Societies stall (by the SU), Party supplies (Corner Shop), Flat kitchen (Halls) and shifts at the DEGESH pop-up.
-- Stats: Grades, Energy, Rep, Stress, Money, Heat.
-- Timetable: miss a lecture and Grades drop. Rent leaves every Monday.
-- 8 missions. Week 1: Freshers' Week, The Group Project, Flat Wars, The Hustle. Week 2: Society Fair, Deadline Week, Flat Party, The DEGESH Drop.
-- Heat: pranks raise it. At level 2 security watch you (no more mischief), at level 3 you're fined.
+## Controls
+| | Computer | Phone / tablet |
+|---|---|---|
+| Move | WASD (Shift to run) | Left thumb anywhere on the left side (push further to run, or tap RUN) |
+| Look | Hold right mouse and drag, wheel to zoom | Drag on the right side |
+| Interact | E on a yellow pad or next to a student | E button |
+| Skip time | Hold F | Hold >> |
+| Pause, help, save, load | P or Esc | II |
+| Mute | M | (pause menu) |
+
+## What's in it
+- Your own character, in a DEGESH tracksuit.
+- Campus: Halls, Lecture Block + Library, Students' Union, Uni Gym, High Street (Bakery, Corner Shop, DEGESH Pop-up), the rival Flat 4B.
+- Stats: Grades, Energy, Rep, Stress, Money, Heat. Miss lectures and Grades drop. Rent leaves every Monday.
+- 8 missions over two weeks (follow the gold marker), or ignore them and live your uni life.
+- Spend your money: DEGESH shop (new tracksuits, more Rep), move out of halls into a studio flat (accommodation office in Halls).
+- 12 students walking around. Chat to them once a day for Rep and tips.
+- Mischief builds Heat. Too much and security fine you.
+- Day wrap-up when you sleep, minimap, sound.
 
 ## Try to do this (about 20 minutes)
-1. Finish **Freshers' Week** (lecture at 09:00 Monday, meal deal, bakery shift, SU, sleep).
-2. Start **The Group Project** and get to the Wednesday lab.
-3. Prank the rival flat at night. Try to get caught on purpose and see what Heat does.
-4. Chat to at least 3 students. Did their tips help?
-5. Sleep and read the Day wrap-up. Was it useful?
-6. Let your Energy run out, or skip lectures until Grades get low.
+1. Finish **Freshers' Week** (lecture Monday 09:00, meal deal, bakery shift, SU, sleep).
+2. Earn enough to buy a new DEGESH tracksuit, and wear it.
+3. Prank the rival flat at night. Get caught on purpose and see what Heat does.
+4. Chat to 3 students.
+5. Try to afford the studio flat.
 
-## Tell us (send answers to Sodeeq or Umar)
+## Tell us (comment on the itch.io page, or message Sodeeq or Umar)
 1. In the first 2 minutes, did you understand what to do? What confused you?
-2. What was the most fun moment? The most boring?
+2. Most fun moment? Most boring?
 3. Did anything feel unfair (money, energy, heat, grades)?
 4. Did anything break, get stuck, or look wrong? (Screenshot + what you pressed.)
-5. Would you play a finished version? What would make you tell a mate about it?
-6. Did the sounds and minimap help, or get in the way?
-7. Your browser + laptop/PC (e.g. Chrome on Windows laptop).
+5. Would you play a finished version? What would make you send it to a mate?
+6. Phone or computer? Which browser?
 
 ## Known issues
-- First load takes a while (about 45 MB). Later loads are cached.
-- Placeholder graphics and placeholder beep sounds.
-- Only Term 1, Weeks 1-2 content so far.
+- First load can take a while on slow connections. Later loads are cached.
+- Placeholder graphics and sounds.
+- Single-player only for now (no meeting other players yet).
+- Progress is saved in your browser only.

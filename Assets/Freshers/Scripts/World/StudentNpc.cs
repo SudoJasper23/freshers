@@ -98,8 +98,9 @@ namespace Freshers.World
             if (clock != null) clock.AdvanceHours(0.25f);
 
             string tip = Tips[Random.Range(0, Tips.Length)];
-            Say(tip, 6f);
-            Notify.Show($"{DisplayName}: \"{tip}\"  (Rep +1)");
+            string you = PlayerProfile.Instance != null ? PlayerProfile.Instance.PlayerName : "mate";
+            Say($"Alright {you}! {tip}", 6f);
+            Notify.Show($"{DisplayName}: \"Alright {you}! {tip}\"  (Rep +1)");
             GameEvents.ActivityCompleted("Chat");
             waitUntil = Time.time + 5f; // stop and talk
         }

@@ -55,6 +55,13 @@ namespace Freshers.Core
         readonly List<string> ledger = new List<string>();
 
         public int BalancePence { get; private set; }
+
+        /// <summary>Taken every Monday. Changes when you move house (PlayerProfile).</summary>
+        public int WeeklyRentPence
+        {
+            get => weeklyRentPence;
+            set => weeklyRentPence = Mathf.Max(0, value);
+        }
         public IReadOnlyList<string> Ledger => ledger;
         public event Action<int> OnBalanceChanged;
 

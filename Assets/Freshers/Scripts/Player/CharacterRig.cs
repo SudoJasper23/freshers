@@ -28,6 +28,7 @@ namespace Freshers.Player
 
         Transform body, leftLeg, rightLeg, leftArm, rightArm;
         Material baseMaterial;
+        Material suitMat, pipeMat, skinMatRef, hairMatRef;
         Vector3 lastPosition;
         float phase, moveBlend, bodyBaseY;
 
@@ -47,10 +48,10 @@ namespace Freshers.Player
 
         void Build()
         {
-            var suit = Mat(tracksuit);
-            var pipe = Mat(piping);
-            var skinMat = Mat(skin);
-            var hairMat = Mat(hair);
+            var suit = suitMat = Mat(tracksuit);
+            var pipe = pipeMat = Mat(piping);
+            var skinMat = skinMatRef = Mat(skin);
+            var hairMat = hairMatRef = Mat(hair);
             var shoe = Mat(trainers);
 
             // The CharacterController capsule is 2 units tall, centred on this transform: feet at y = -1.
@@ -104,6 +105,23 @@ namespace Freshers.Player
             go.transform.localScale = scale;
             var r = go.GetComponent<Renderer>();
             if (mat != null) r.sharedMaterial = mat;
+        }
+
+        /// <summary>Recolour the character (character creator, outfits from the DEGESH shop).</summary>
+        public void ApplyLook(Color suitColour, Color pipingColour, Color skinColour, Color hairColour)
+        {
+            tracksuit = suitColour; piping = pipingColour; skin = skinColour; hair = hairColour;
+            Tint(suitMat, suitColour);
+            Tint(pipeMat, pipingColour);
+            Tint(skinMatRef, skinColour);
+            Tint(hairMatRef, hairColour);
+        }
+
+        static void Tint(Material m, Color c)
+        {
+            if (m == null) return;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", c);
         }
 
         Material Mat(Color c)

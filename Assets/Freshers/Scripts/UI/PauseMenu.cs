@@ -28,7 +28,7 @@ namespace Freshers.UI
 
         void Update()
         {
-            if (!InputShim.PausePressed || StartScreen.IsShowing) return;
+            if (!InputShim.PausePressed || StartScreen.IsShowing || ChoiceMenu.IsOpen || ChoiceMenu.ClosedFrame == Time.frameCount) return;
             SetOpen(!IsOpen);
         }
 

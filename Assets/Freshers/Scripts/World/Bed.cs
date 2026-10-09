@@ -10,7 +10,9 @@ namespace Freshers.World
         [SerializeField] float earliestSleepHour = 20f;
         [SerializeField] float napEnergyThreshold = 30f;
 
-        public override string Prompt => $"Sleep until {wakeHour:00}:00";
+        public override string Prompt => PlayerProfile.Instance != null && PlayerProfile.Instance.Housing > 0
+            ? $"Sleep in your studio until {wakeHour:00}:00"
+            : $"Sleep until {wakeHour:00}:00";
 
         public override bool CanInteract(out string reason)
         {
@@ -39,7 +41,8 @@ namespace Freshers.World
             stats.IsSleeping = false;
 
             stats.SetValue(StatType.Energy, 100f);
-            stats.Change(StatType.Stress, -10f);
+            bool studio = PlayerProfile.Instance != null && PlayerProfile.Instance.Housing > 0;
+            stats.Change(StatType.Stress, studio ? -22f : -10f); // your own place: proper rest
 
             Notify.Show($"Morning. Day {clock.Day}, {clock.Weekday}.");
             GameEvents.ActivityCompleted("Sleep");

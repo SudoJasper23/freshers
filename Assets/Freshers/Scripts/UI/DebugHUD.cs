@@ -14,7 +14,7 @@ namespace Freshers.UI
         [SerializeField] float messageSeconds = 6f;
         [SerializeField] bool showControls = true;
 
-        GUIStyle label, small, title, prompt;
+        GUIStyle label, small, title, prompt, wrap;
 
         static readonly Color GradesColor = new Color(0.35f, 0.6f, 1f);
         static readonly Color EnergyColor = new Color(0.4f, 0.85f, 0.45f);
@@ -39,7 +39,7 @@ namespace Freshers.UI
             var economy = Economy.Instance;
             if (clock == null || stats == null || economy == null) return;
 
-            if (PauseMenu.IsOpen) return;
+            if (PauseMenu.IsOpen || StartScreen.IsShowing) return;
 
             EnsureStyles();
             HudLayout.Begin();
@@ -88,10 +88,12 @@ namespace Freshers.UI
             for (int i = recent.Count - 1; i >= 0; i--)
             {
                 if (now - recent[i].Time > messageSeconds) continue;
-                var r = new Rect(w - HudLayout.Margin - HudLayout.NotifyWidth, my, HudLayout.NotifyWidth, 30f);
+                if (wrap == null) wrap = new GUIStyle(small) { wordWrap = true };
+                float textH = wrap.CalcHeight(new GUIContent(recent[i].Text), HudLayout.NotifyWidth - 20f);
+                var r = new Rect(w - HudLayout.Margin - HudLayout.NotifyWidth, my, HudLayout.NotifyWidth, Mathf.Max(30f, textH + 12f));
                 Panel(r);
-                GUI.Label(new Rect(r.x + 10, r.y + 5, r.width - 20, r.height), recent[i].Text, small);
-                my += 34f;
+                GUI.Label(new Rect(r.x + 10, r.y + 6, r.width - 20, r.height - 8), recent[i].Text, wrap);
+                my += r.height + 4f;
             }
 
             if (stats.GameOver)
@@ -101,7 +103,7 @@ namespace Freshers.UI
                 GUI.Label(r, "<b>KICKED OUT</b>\nL load last save  -  N twice for a new game", prompt);
             }
 
-            if (showControls)
+            if (showControls && !TouchControls.Active)
             {
                 GUI.Label(new Rect(16, h - 26, 900, 22),
                     "WASD move - Shift run - E interact - hold F fast-forward - P pause, help & save - M mute",

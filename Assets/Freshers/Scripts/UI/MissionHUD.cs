@@ -143,7 +143,7 @@ namespace Freshers.UI
                 body.normal.textColor = Color.white;
             }
 
-            if (PauseMenu.IsOpen) return;
+            if (PauseMenu.IsOpen || StartScreen.IsShowing) return;
             HudLayout.Begin();
             DrawTargetPointer();
 

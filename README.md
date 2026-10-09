@@ -23,6 +23,9 @@ This repo is the **week 1 starter**: a greybox campus you can walk around, with 
 | Students | `Scripts/World/NpcSpawner.cs`, `StudentNpc.cs` | Wandering students on a path graph with speech bubbles; E to chat once a day (Rep +1, gameplay tip) |
 | Sound | `Scripts/Core/SoundFx.cs` | Synthesised placeholder SFX (interact, money in/out, messages, mission, footsteps); M mutes; real clips can be dropped into its fields |
 | Minimap | `Scripts/UI/Minimap.cs` | Top-down camera into a RenderTexture, bottom-right; player arrow and gold mission dot |
+| Character + progress | `Scripts/Core/PlayerProfile.cs`, `Scripts/UI/StartScreen.cs` | Character creator (name, skin, hair) on first launch; DEGESH outfits owned/worn; housing (halls or studio flat, sets weekly rent) |
+| Shop + housing | `Scripts/World/ShopPoint.cs`, `HousingPoint.cs`, `Scripts/UI/ChoiceMenu.cs` | DEGESH pop-up shop and accommodation office, using a reusable tap-friendly pop-up menu |
+| Touch controls | `Scripts/UI/TouchControls.cs` | Phones/tablets: floating thumbstick, drag to look, E / RUN / >> / II buttons; feeds InputShim |
 | HUD layout | `Scripts/UI/HudLayout.cs` | Shared positions so HUD pieces never overlap in small browser windows; MissionHUD adds an off-screen arrow + distance |
 | Missions | `Scripts/Missions/*`, `Scripts/UI/MissionHUD.cs` | Story missions in order. Week 1: Freshers' Week, The Group Project, Flat Wars, The Hustle. Week 2: Society Fair, Deadline Week, Flat Party, The DEGESH Drop, objective bar at the top, gold marker over where to go, rewards paid through Economy |
 | HUD | `Scripts/UI/DebugHUD.cs` | Temporary on-screen stats, prompts and messages |
@@ -52,7 +55,7 @@ This repo is the **week 1 starter**: a greybox campus you can walk around, with 
 2. Top menu: **Freshers > Build Greybox Campus**.
 3. Press **Play**.
 
-Controls: WASD move, Shift run, hold right mouse to look, mouse wheel zoom, E interact, hold F to fast-forward time, K save, L load, N twice for a new game, P or Esc pause, M mute.
+Controls: WASD move, Shift run, hold right mouse to look, mouse wheel zoom, E interact, hold F to fast-forward time, K save, L load, N twice for a new game, P or Esc pause, M mute. On phones: on-screen thumbstick and buttons.
 
 Things to try: go to the **Lecture theatre** on Monday 09:00, work a **Bakery shift**, grab a **Meal deal**, flip **trainers** (25% chance they're fakes), hang out at the **SU**, then sleep in **Your room** after 20:00. Skip a lecture and watch Grades drop. Wait until Monday for rent.
 
@@ -84,7 +87,7 @@ Things to try: go to the **Lecture theatre** on Monday 09:00, work a **Bakery sh
 
 ## Playtesting
 
-Build with **Freshers > Build WebGL (fast playtest)**: same output folder, much quicker build (skips the heavy optimisation pass). The fast settings stay on so Unity can reuse its compile cache; the first fast build after switching is still a full rebuild. For the public demo run **Freshers > Use release WebGL settings**, then **Build WebGL**.
+Build with **Freshers > Build WebGL (fast playtest)**: same output folder, Gzip-compressed with decompression fallback (works on itch.io as-is), much quicker build (skips the heavy optimisation pass). The fast settings stay on so Unity can reuse its compile cache; the first fast build after switching is still a full rebuild. For the public demo run **Freshers > Use release WebGL settings**, then **Build WebGL**.
 
 
 See [TESTING.md](TESTING.md) for the tester guide and feedback questions to send with the itch.io link.

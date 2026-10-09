@@ -10,7 +10,8 @@ namespace Freshers.EditorTools
 {
     /// <summary>
     /// Menu: Freshers > Build WebGL (fast playtest).
-    /// Same output as Build WebGL (Builds/WebGL, no compression, ready for itch.io),
+    /// Same output folder as Build WebGL (Builds/WebGL, ready to zip for itch.io),
+    /// Gzip-compressed with decompression fallback so it downloads ~3x smaller and still works on any host,
     /// but tuned for build speed instead of runtime speed so a laptop can finish in
     /// minutes instead of an hour:
     ///   - WebGL code optimisation: "Shorter build time" (skips the slow wasm-opt/LTO pass)
@@ -42,12 +43,18 @@ namespace Freshers.EditorTools
             }
 
             var oldCompression = PlayerSettings.WebGL.compressionFormat;
+            bool oldFallback = PlayerSettings.WebGL.decompressionFallback;
 
             var started = DateTime.Now;
             try
             {
                 ApplyFastSettings();
-                PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+                // Gzip + fallback: the loader unpacks it in the browser if the host doesn't send
+                // Content-Encoding headers (itch.io, a zip, a plain file server all work).
+                PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+                PlayerSettings.WebGL.decompressionFallback = true;
+                // Start clean so old uncompressed files don't end up in the zip.
+                if (Directory.Exists(OutputDir)) Directory.Delete(OutputDir, true);
 
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
@@ -67,6 +74,7 @@ namespace Freshers.EditorTools
             finally
             {
                 PlayerSettings.WebGL.compressionFormat = oldCompression;
+                PlayerSettings.WebGL.decompressionFallback = oldFallback;
             }
         }
 
