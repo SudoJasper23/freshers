@@ -15,8 +15,10 @@ namespace Freshers.EditorTools
     /// minutes instead of an hour:
     ///   - WebGL code optimisation: "Shorter build time" (skips the slow wasm-opt/LTO pass)
     ///   - IL2CPP code generation: "Faster (smaller) builds"
-    /// The previous settings are put back afterwards, so the release build is untouched.
-    /// Use Build WebGL (Umar's, full optimisation) for the public demo.
+    /// The speed settings are left on afterwards on purpose: switching them back and forth
+    /// throws away Unity's compile cache and makes every build a full (hour-long) rebuild.
+    /// The first fast build after a switch is still slow; later ones reuse the cache.
+    /// For the public demo, use Freshers > Use release WebGL settings, then Build WebGL.
     /// </summary>
     public static class FastWebGLBuild
     {
@@ -39,17 +41,13 @@ namespace Freshers.EditorTools
                 return;
             }
 
-            var target = NamedBuildTarget.WebGL;
-            var oldCodeGen = PlayerSettings.GetIl2CppCodeGeneration(target);
             var oldCompression = PlayerSettings.WebGL.compressionFormat;
-            object oldWasmOpt = GetWasmOptimization();
 
             var started = DateTime.Now;
             try
             {
-                PlayerSettings.SetIl2CppCodeGeneration(target, Il2CppCodeGeneration.OptimizeSize);
+                ApplyFastSettings();
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
-                SetWasmOptimization("BuildTimes");
 
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
@@ -68,10 +66,23 @@ namespace Freshers.EditorTools
             }
             finally
             {
-                PlayerSettings.SetIl2CppCodeGeneration(target, oldCodeGen);
                 PlayerSettings.WebGL.compressionFormat = oldCompression;
-                if (oldWasmOpt != null) SetWasmOptimization(oldWasmOpt.ToString());
             }
+        }
+
+        static void ApplyFastSettings()
+        {
+            PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
+            SetWasmOptimization("BuildTimes");
+        }
+
+        /// <summary>Puts WebGL back to full optimisation (slow build, fastest game) for the public demo.</summary>
+        [MenuItem("Freshers/Use release WebGL settings", priority = 12)]
+        public static void UseReleaseSettings()
+        {
+            PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSpeed);
+            SetWasmOptimization("RuntimeSpeedLTO");
+            Debug.Log("[Freshers] Release WebGL settings on. Next build will be a full (slow) rebuild.");
         }
 
         // UnityEditor.WebGL.UserBuildSettings lives in the WebGL module's editor assembly,
@@ -92,12 +103,6 @@ namespace Freshers.EditorTools
                 }
             }
             return t != null ? t.GetProperty("codeOptimization", BindingFlags.Public | BindingFlags.Static) : null;
-        }
-
-        static object GetWasmOptimization()
-        {
-            var p = WasmOptimizationProperty();
-            return p != null ? p.GetValue(null) : null;
         }
 
         static void SetWasmOptimization(string value)

@@ -82,7 +82,7 @@ Things to try: go to the **Lecture theatre** on Monday 09:00, work a **Bakery sh
 
 ## Playtesting
 
-Build with **Freshers > Build WebGL (fast playtest)**: same output folder, much quicker build (skips the heavy optimisation pass, settings restored afterwards). Use **Build WebGL** for the public demo.
+Build with **Freshers > Build WebGL (fast playtest)**: same output folder, much quicker build (skips the heavy optimisation pass). The fast settings stay on so Unity can reuse its compile cache; the first fast build after switching is still a full rebuild. For the public demo run **Freshers > Use release WebGL settings**, then **Build WebGL**.
 
 
 See [TESTING.md](TESTING.md) for the tester guide and feedback questions to send with the itch.io link.
