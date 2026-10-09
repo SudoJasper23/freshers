@@ -18,7 +18,9 @@ namespace Freshers.UI
         Transform marker;
         Interactable target;
         Transform player;
-        Texture2D arrow;
+
+        /// <summary>Where the current mission step happens (null when there's nothing to do).</summary>
+        public Interactable Target => target;
 
         void Start()
         {
@@ -85,7 +87,6 @@ namespace Freshers.UI
         {
             var cam = Camera.main;
             if (target == null || marker == null || cam == null) return;
-            if (arrow == null) arrow = MakeArrow();
             if (dist == null)
             {
                 dist = new GUIStyle(GUI.skin.label) { fontSize = 14, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
@@ -121,32 +122,12 @@ namespace Freshers.UI
             float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
             var saved = GUI.matrix;
             GUIUtility.RotateAroundPivot(angle, pos * scale); // pivot is in screen pixels
-            GUI.DrawTexture(new Rect(pos.x - 18f, pos.y - 18f, 36f, 36f), arrow);
+            GUI.DrawTexture(new Rect(pos.x - 18f, pos.y - 18f, 36f, 36f), HudLayout.Arrow);
             GUI.matrix = saved;
 
             Vector2 lp = pos - d.normalized * 34f;
             HudLayout.Panel(new Rect(lp.x - 30f, lp.y - 11f, 60f, 22f), 0.45f);
             GUI.Label(new Rect(lp.x - 40f, lp.y - 11f, 80f, 22f), label, dist);
-        }
-
-        static Texture2D MakeArrow()
-        {
-            const int s = 64;
-            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            var gold = new Color(1f, 0.82f, 0.25f, 1f);
-            var edge = new Color(0f, 0f, 0f, 0.8f);
-            for (int y = 0; y < s; y++)
-            for (int x = 0; x < s; x++)
-            {
-                // Triangle pointing right (+x): tip at (60, 32), base from (6, 4) to (6, 60).
-                float u = x + 0.5f, v = y + 0.5f;
-                float half = (60f - u) / 54f * 28f; // half-height of the triangle at this x
-                bool inside = u >= 6f && u <= 60f && Mathf.Abs(v - 32f) <= half;
-                bool inner = u >= 10f && u <= 55f && Mathf.Abs(v - 32f) <= half - 4f;
-                tex.SetPixel(x, y, inner ? gold : inside ? edge : Color.clear);
-            }
-            tex.Apply();
-            return tex;
         }
 
         void OnGUI()

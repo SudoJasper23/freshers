@@ -202,6 +202,8 @@ namespace Freshers.EditorTools
             systems.AddComponent<PauseMenu>();
             systems.AddComponent<DayReport>();
             systems.AddComponent<NpcSpawner>();
+            systems.AddComponent<SoundFx>();
+            systems.AddComponent<Minimap>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuild(ScenePath);

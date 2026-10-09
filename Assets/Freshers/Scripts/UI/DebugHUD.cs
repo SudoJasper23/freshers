@@ -104,7 +104,7 @@ namespace Freshers.UI
             if (showControls)
             {
                 GUI.Label(new Rect(16, h - 26, 900, 22),
-                    "WASD move - Shift run - E interact - hold F fast-forward - P pause, help & save",
+                    "WASD move - Shift run - E interact - hold F fast-forward - P pause, help & save - M mute",
                     small);
             }
         }

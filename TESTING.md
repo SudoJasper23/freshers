@@ -1,4 +1,4 @@
-# Freshers playtest guide (v0.3)
+# Freshers playtest guide (v0.4)
 
 Thanks for testing. This is an early build: blocky placeholder art, no sound yet. We want to know if the **game** is fun and clear.
 
@@ -15,6 +15,7 @@ Thanks for testing. This is an early build: blocky placeholder art, no sound yet
 - 4 campus zones: Halls, Lecture Block + Library, Students' Union, High Street (Bakery, Corner Shop, DEGESH Pop-up), plus the rival Flat 4B and the Uni Gym.
 - New in v0.2: pause menu, off-screen mission arrow, Uni Gym (cuts Stress), HUD fixed for small windows.
 - New in v0.3: other students walk around campus and talk. Walk up and press **E** to chat (once a day each: Rep +1 and a tip). When you sleep you get a **Day wrap-up** showing what changed.
+- New in v0.4: sound effects (press **M** to mute) and a **minimap** in the bottom-right corner (gold dot = where your mission is).
 - Stats: Grades, Energy, Rep, Stress, Money, Heat.
 - Timetable: miss a lecture and Grades drop. Rent leaves every Monday.
 - 4 missions: Freshers' Week, The Group Project, Flat Wars, The Hustle.
@@ -34,9 +35,10 @@ Thanks for testing. This is an early build: blocky placeholder art, no sound yet
 3. Did anything feel unfair (money, energy, heat, grades)?
 4. Did anything break, get stuck, or look wrong? (Screenshot + what you pressed.)
 5. Would you play a finished version? What would make you tell a mate about it?
-6. Your browser + laptop/PC (e.g. Chrome on Windows laptop).
+6. Did the sounds and minimap help, or get in the way?
+7. Your browser + laptop/PC (e.g. Chrome on Windows laptop).
 
 ## Known issues
 - First load takes a while (about 45 MB). Later loads are cached.
-- Placeholder graphics and no audio yet.
+- Placeholder graphics and placeholder beep sounds.
 - Only Term 1, Week 1 content so far.

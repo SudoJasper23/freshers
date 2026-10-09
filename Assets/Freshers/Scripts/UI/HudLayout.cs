@@ -54,5 +54,30 @@ namespace Freshers.UI
             GUI.DrawTexture(r, Texture2D.whiteTexture);
             GUI.color = Color.white;
         }
+    
+        static Texture2D arrow;
+
+        /// <summary>Gold triangle pointing right (+x); rotate it with GUIUtility.RotateAroundPivot.</summary>
+        public static Texture2D Arrow => arrow != null ? arrow : (arrow = MakeArrow());
+
+        static Texture2D MakeArrow()
+        {
+            const int s = 64;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var gold = new Color(1f, 0.82f, 0.25f, 1f);
+            var edge = new Color(0f, 0f, 0f, 0.8f);
+            for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                // Triangle pointing right (+x): tip at (60, 32), base from (6, 4) to (6, 60).
+                float u = x + 0.5f, v = y + 0.5f;
+                float half = (60f - u) / 54f * 28f; // half-height of the triangle at this x
+                bool inside = u >= 6f && u <= 60f && Mathf.Abs(v - 32f) <= half;
+                bool inner = u >= 10f && u <= 55f && Mathf.Abs(v - 32f) <= half - 4f;
+                tex.SetPixel(x, y, inner ? gold : inside ? edge : Color.clear);
+            }
+            tex.Apply();
+            return tex;
+        }
     }
 }

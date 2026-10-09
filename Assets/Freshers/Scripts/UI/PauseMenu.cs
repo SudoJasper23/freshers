@@ -138,7 +138,7 @@ namespace Freshers.UI
                 "<b>E</b> interact on yellow pads\n" +
                 "<b>F</b> (hold) fast-forward time\n" +
                 "<b>K</b> save   <b>L</b> load\n" +
-                "<b>P / Esc</b> pause", body);
+                "<b>P / Esc</b> pause   <b>M</b> mute", body);
             cy += 150f;
             GUI.Label(new Rect(cx, cy, colW, 80f),
                 "Follow the gold marker or arrow. Pranks raise Heat: lie low or sleep to cool off.", small);

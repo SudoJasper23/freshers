@@ -10,7 +10,7 @@ namespace Freshers.Core
     /// and the old Input Manager, so the project runs whichever is enabled.
     /// Controls: WASD/arrows move, Shift run, hold right mouse to look,
     /// mouse wheel zoom, E interact, hold F fast-forward time, K save, L load, N new game,
-    /// P or Esc pause. While Blocked (a menu is open) only the pause key reads as pressed.
+    /// P or Esc pause, M mute. While Blocked (a menu is open) only the pause key reads as pressed.
     /// No F-keys or Tab: browsers grab those (F5 reloads the page), and Freshers ships on the web.
     /// </summary>
     public static class InputShim
@@ -54,6 +54,7 @@ namespace Freshers.Core
         public static bool SavePressed => Live && K.kKey.wasPressedThisFrame;
         public static bool LoadPressed => Live && K.lKey.wasPressedThisFrame;
         public static bool NewGamePressed => Live && K.nKey.wasPressedThisFrame;
+        public static bool MutePressed => K != null && K.mKey.wasPressedThisFrame;
         public static bool PausePressed => K != null && (K.pKey.wasPressedThisFrame || K.escapeKey.wasPressedThisFrame);
 #else
         public static Vector2 Move() => Blocked ? Vector2.zero :
@@ -70,6 +71,7 @@ namespace Freshers.Core
         public static bool SavePressed => !Blocked && Input.GetKeyDown(KeyCode.K);
         public static bool LoadPressed => !Blocked && Input.GetKeyDown(KeyCode.L);
         public static bool NewGamePressed => !Blocked && Input.GetKeyDown(KeyCode.N);
+        public static bool MutePressed => Input.GetKeyDown(KeyCode.M);
         public static bool PausePressed => Input.GetKeyDown(KeyCode.P) || Input.GetKeyDown(KeyCode.Escape);
 #endif
     }
