@@ -1,0 +1,226 @@
+// The city east of campus: roads with lane markings, traffic lights, cars and buses that
+// drive on the left and stop at red lights, people on the pavements, houses and a park.
+import * as THREE from 'three';
+import { HAIR_COLOURS, SKIN_TONES } from './data.js';
+import { makeCharacter, makeVehicle } from './character.js';
+import { mulberry } from './world.js';
+import { PEOPLE_NAMES } from './social.js';
+
+export const CITY = { x0: 58, x1: 186, z0: -40, z1: 40 };
+export const ROADS = [ // [x, z, w, d]
+  [120.5, 0, 131, 8],   // main road (joins the campus avenue) all the way to Arena Road
+  [124, -34, 124, 8], [124, 34, 124, 8],
+  [66, 0, 8, 76], [94, 0, 8, 76], [120, 0, 8, 76], [150, 0, 8, 76], [182, 0, 8, 76],
+];
+export const JUNCTIONS = [[66, 0], [94, 0], [120, 0], [150, 0], [182, 0], [66, -34], [94, -34], [120, -34], [150, -34], [182, -34], [66, 34], [94, 34], [120, 34], [150, 34], [182, 34]];
+const LOOPS = [
+  [[66, -34], [120, -34], [120, 34], [66, 34]],
+  [[66, 34], [120, 34], [120, -34], [66, -34]],
+  [[66, 0], [94, 0], [94, 34], [66, 34]],
+  [[120, 0], [94, 0], [94, -34], [120, -34]],
+  [[94, -34], [94, 34], [120, 34], [120, -34]],
+  [[120, -34], [182, -34], [182, 34], [120, 34]],
+  [[150, 34], [150, -34], [182, -34], [182, 34]],
+  [[120, 0], [182, 0], [182, 34], [120, 34]],
+];
+const CAR_COLOURS = ['#e5484d', '#2747ff', '#f2f2f2', '#121214', '#39d98a', '#ffcf3d', '#8f949c', '#7a3d17'];
+
+/** Houses you can deliver to (door positions on the pavement). */
+export const ADDRESSES = [];
+const STREET = { '-46': 'Albert Road', '46': 'Victoria Street', '-22': 'Kings Lane', '22': 'Queens Walk' };
+
+export function buildCity(scene, world) {
+  const rng = mulberry(99);
+  const g = new THREE.Group();
+  scene.add(g);
+  const mat = c => new THREE.MeshLambertMaterial({ color: c });
+  const box = (w, h, d, c, x, y, z, solid = false) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof c === 'string' ? mat(c) : c);
+    m.position.set(x, y + h / 2, z); m.castShadow = h > 0.5; m.receiveShadow = true; g.add(m);
+    if (solid) world.zones.push({ x, z, w, d, solid: true });
+    return m;
+  };
+
+  // pavement base, roads, lane markings, zebra crossings
+  box(CITY.x1 - CITY.x0, 0.06, CITY.z1 - CITY.z0 + 34, '#bdb7aa', (CITY.x0 + CITY.x1) / 2, 0, 0);
+  const asphalt = mat('#34373e'), white = mat('#f2f2f2');
+  for (const [x, z, w, d] of ROADS) {
+    box(w, 0.1, d, asphalt, x, 0, z);
+    const along = w > d, len = along ? w : d;
+    for (let t = -len / 2 + 2; t < len / 2 - 1; t += 4) {
+      const mx = along ? x + t : x, mz = along ? z : z + t;
+      if (JUNCTIONS.some(([jx, jz]) => Math.hypot(mx - jx, mz - jz) < 6)) continue;
+      box(along ? 1.8 : 0.18, 0.12, along ? 0.18 : 1.8, white, mx, 0, mz);
+    }
+  }
+  for (const [jx, jz] of JUNCTIONS) {
+    for (let k = -3; k <= 3; k++) {
+      box(0.6, 0.12, 2.6, white, jx + k * 1.1, 0, jz - 5.6);
+      box(2.6, 0.12, 0.6, white, jx - 5.6, 0, jz + k * 1.1);
+    }
+  }
+
+  // traffic lights at each junction (one pole for each axis)
+  const lights = [];
+  for (const [jx, jz] of JUNCTIONS) {
+    for (const axis of ['x', 'z']) {
+      const px = jx + (axis === 'x' ? -5 : 5), pz = jz + (axis === 'x' ? 5 : -5);
+      box(0.15, 3, 0.15, '#22252b', px, 0, pz);
+      box(0.4, 0.9, 0.35, '#22252b', px, 3, pz);
+      const red = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshLambertMaterial({ color: '#400', emissive: '#ff2020', emissiveIntensity: 0 }));
+      const green = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshLambertMaterial({ color: '#030', emissive: '#20ff60', emissiveIntensity: 0 }));
+      red.position.set(px, 3.65, pz + 0.18); green.position.set(px, 3.25, pz + 0.18);
+      g.add(red, green);
+      lights.push({ axis, red, green });
+    }
+  }
+
+  // houses along the outer streets (delivery addresses), a tower block and a park
+  const HOUSE_COLS = ['#a35a44', '#8a5a3b', '#c9b48f', '#6e4b3b', '#9a6a52', '#d9d2bf'];
+  let num = 2;
+  for (const zRow of [-46, 46]) {
+    for (let x = 64; x <= 178; x += 6) {
+      if (x > 145 && x < 155) continue; // gap at Station Road
+      if (x === 100 && zRow === 46) { ADDRESSES.push({ name: '26 Victoria Street', x, z: zRow - 2.2 }); num += 2; continue; } // a place you can live (see PLACES)
+      const h = 6 + rng() * 2;
+      box(5.4, h, 6, HOUSE_COLS[Math.floor(rng() * HOUSE_COLS.length)], x, 0, zRow + (zRow > 0 ? 2 : -2), true);
+      box(1.2, 2.1, 0.1, '#2b2f36', x, 0, zRow + (zRow > 0 ? -1.04 : 1.04));
+      const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 4.3, 1.6, 4), mat('#4a3a33'));
+      roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 6 / 5.4); roof.position.set(x, h + 0.8, zRow + (zRow > 0 ? 2 : -2)); g.add(roof);
+      ADDRESSES.push({ name: `${num} ${STREET[zRow]}`, x, z: zRow + (zRow > 0 ? -2.2 : 2.2) });
+      num += 2;
+    }
+  }
+  for (const xRow of [72.5, 88]) for (const zz of [-22, 22]) {
+    box(5, 7, 5, HOUSE_COLS[Math.floor(rng() * HOUSE_COLS.length)], xRow, 0, zz, true);
+    ADDRESSES.push({ name: `${num} ${STREET[String(zz)]}`, x: xRow + (xRow < 80 ? 3.2 : -3.2), z: zz });
+    num += 2;
+  }
+  // Thames Tower is a PLACE now (studio flats you can live in)
+  ADDRESSES.push({ name: 'Flat 14, Thames Tower', x: 107, z: -16.8 });
+  // park with trees and benches
+  box(12, 0.08, 14, '#5f9b4c', 107, 0.02, 22);
+  for (const [tx, tz] of [[103, 18], [111, 18], [103, 26], [111, 26], [107, 22]]) {
+    box(0.4, 2, 0.4, '#6b4528', tx, 0, tz, true);
+    const leaves = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 0), mat('#3f7d3a')); leaves.position.set(tx, 3, tz); leaves.castShadow = true; g.add(leaves);
+  }
+  box(2, 0.5, 0.6, '#7a5233', 107, 0, 17);
+  world.addSeat({ x: 107, z: 17, face: Math.PI, kind: 'bench', label: 'a park bench', from: [107, 15.6] });
+  for (const [bx, bz, f, name] of [[104, 6.2, 0, 'a bench by the Tube'], [172, 6.4, 0, 'a bench on Arena Road'], [136.5, 28.3, 0, 'a bench outside FreshMart']]) {
+    box(2, 0.45, 0.6, '#7a5233', bx, 0, bz); box(2, 0.5, 0.12, '#7a5233', bx, 0.45, bz - 0.26);
+    world.addSeat({ x: bx, z: bz, face: f, kind: 'bench', label: name, from: [bx, bz + 1.2] });
+  }
+
+  // street lamps along the main road
+  for (let x = 62; x <= 182; x += 10) for (const s of [-1, 1]) {
+    box(0.12, 4, 0.12, '#2b2f36', x, 0, s * 5.2);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), new THREE.MeshLambertMaterial({ color: '#fff3c4', emissive: '#ffd27a', emissiveIntensity: 0 }));
+    bulb.position.set(x, 4.1, s * 5.2); g.add(bulb); world.lamps.push(bulb);
+  }
+  // (the Tube stations are PLACES: Shepherd's Bush and White City)
+
+  // ---------- traffic ----------
+  const cars = [];
+  const addCar = (loop, offset, bus = false) => {
+    const pts = LOOPS[loop];
+    const taxi = !bus && cars.length % 3 === 1;
+    const mesh = bus ? makeBus() : makeVehicle('car', taxi ? '#111214' : CAR_COLOURS[Math.floor(rng() * CAR_COLOURS.length)]);
+    if (taxi) { const sign = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.18, 0.25), new THREE.MeshLambertMaterial({ color: '#ffcf3d', emissive: '#ffb000', emissiveIntensity: 0.8 })); sign.position.y = 1.62; mesh.add(sign); }
+    g.add(mesh);
+    cars.push({ mesh, pts, seg: offset % pts.length, t: rng(), speed: 0, max: bus ? 6 : 8 + rng() * 3, bus, honked: 0 });
+  };
+  for (let i = 0; i < 4; i++) { addCar(0, i); addCar(1, i); }
+  addCar(2, 1); addCar(3, 2); addCar(4, 0); addCar(4, 2);
+  addCar(5, 0); addCar(5, 2); addCar(6, 1); addCar(7, 0); addCar(7, 3);
+  addCar(0, 2, true);
+
+  // ---------- pedestrians ----------
+  const peds = [], pedHits = [];
+  const PED_LOOPS = [[[124, 6], [186, 6]], [[186, -6], [124, -6]], [[60, 6], [124, 6]], [[124, -6], [60, -6]], [[71, 6.5], [71, 29]], [[89, 29], [89, 6.5]], [[99, -6.5], [99, -29]], [[115, -29], [115, -6.5]], [[60, 40], [124, 40]], [[124, -40], [60, -40]]];
+  const HOOD = ['#d93636', '#262626', '#34995a', '#f2bf33', '#8c59bf', '#e6e6e6', '#f2802a', '#4cb3d9', '#1f2a44'];
+  for (let i = 0; i < 20; i++) {
+    const route = PED_LOOPS[i % PED_LOOPS.length];
+    const c = makeCharacter({ skin: SKIN_TONES[Math.floor(rng() * SKIN_TONES.length)], hair: HAIR_COLOURS[Math.floor(rng() * 4)], hairStyle: Math.floor(rng() * 6), suit: HOOD[i % HOOD.length], piping: '#f0f0f0', top: rng() < 0.5 ? 'hoodie' : 'track', trousers: '#26304a' });
+    g.add(c);
+    const ped = { c, route, t: rng(), dir: 1, speed: 1.2 + rng() * 0.6, name: PEOPLE_NAMES[(i * 7 + 3) % PEOPLE_NAMES.length] };
+    const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 2.2, 8), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.y = 1.1; hit.userData.person = ped; c.add(hit);
+    pedHits.push(hit);
+    peds.push(ped);
+  }
+
+  // ---------- update ----------
+  let lightT = 0;
+  const greenAxis = () => (Math.floor(lightT / 9) % 2 === 0 ? 'x' : 'z');
+  const amber = () => lightT % 9 > 7.5;
+
+  function update(dt, player, playerCar) {
+    lightT += dt;
+    const ga = greenAxis(), am = amber();
+    for (const l of lights) {
+      const go = l.axis === ga && !am;
+      l.red.material.emissiveIntensity = go ? 0 : 1.6;
+      l.green.material.emissiveIntensity = go ? 1.6 : 0;
+    }
+    const near = player.position.x > 40 && player.position.x < 200;
+    for (const car of cars) {
+      const a = car.pts[car.seg], b = car.pts[(car.seg + 1) % car.pts.length];
+      const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+      const ux = dx / len, uz = dz / len;
+      const lx = uz * 2, lz = -ux * 2; // keep left
+      let x = a[0] + dx * car.t + lx, z = a[1] + dz * car.t + lz;
+      // stop for: red lights ahead, a car in front, you
+      let stop = false;
+      const axis = Math.abs(ux) > 0.5 ? 'x' : 'z';
+      for (const [jx, jz] of JUNCTIONS) {
+        const ahead = (jx - x) * ux + (jz - z) * uz, side = Math.abs((jx - x) * uz - (jz - z) * ux);
+        if (ahead > 4.5 && ahead < 9 && side < 5 && (axis !== ga || am)) stop = true;
+      }
+      for (const o of cars) {
+        if (o === car) continue;
+        const ox = o.mesh.position.x - x, oz = o.mesh.position.z - z;
+        const ahead = ox * ux + oz * uz, side = Math.abs(ox * uz - oz * ux);
+        if (ahead > 0 && ahead < (car.bus ? 8 : 6.5) && side < 1.6) stop = true;
+      }
+      const px = player.position.x - x, pz = player.position.z - z;
+      const pAhead = px * ux + pz * uz, pSide = Math.abs(px * uz - pz * ux);
+      if (pAhead > 0 && pAhead < 5 && pSide < 2.2) {
+        stop = true;
+        if (performance.now() - car.honked > 4000 && near) { car.honked = performance.now(); update.onHonk?.(); }
+      }
+      car.speed += ((stop ? 0 : car.max) - car.speed) * Math.min(1, dt * (stop ? 6 : 1.2));
+      car.t += (car.speed * dt) / len;
+      if (car.t >= 1) { car.t -= 1; car.seg = (car.seg + 1) % car.pts.length; }
+      x = a[0] + dx * car.t + lx; z = a[1] + dz * car.t + lz;
+      car.mesh.position.set(x, 0, z);
+      car.mesh.rotation.y = Math.atan2(ux, uz);
+    }
+    for (const p of peds) {
+      if (p.following) continue;
+      if (p.talkUntil && performance.now() < p.talkUntil) { p.c.lookAt(player.position.x, 0, player.position.z); if (near) p.c.animate(dt, 0); continue; }
+      const [a, b] = p.route;
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      p.t += (p.dir * p.speed * dt) / len;
+      if (p.t > 1 || p.t < 0) { p.dir *= -1; p.t = Math.max(0, Math.min(1, p.t)); }
+      const x = a[0] + (b[0] - a[0]) * p.t, z = a[1] + (b[1] - a[1]) * p.t;
+      p.c.position.set(x + (p.dir > 0 ? 0.6 : -0.6) * ((b[1] - a[1]) / len), 0, z - (p.dir > 0 ? 0.6 : -0.6) * ((b[0] - a[0]) / len));
+      p.c.rotation.y = Math.atan2((b[0] - a[0]) * p.dir, (b[1] - a[1]) * p.dir);
+      if (near) p.c.animate(dt, p.speed);
+    }
+  }
+  // a fenced five-a-side cage for street football
+  box(14, 0.06, 10, '#2f7d3b', 165, 0.03, -20);
+  for (const [fx, fz, fw, fd] of [[165, -25, 14, 0.1], [158, -20, 0.1, 10], [172, -20, 0.1, 10]]) box(fw, 3, fd, '#9aa0a6', fx, 0, fz, true);
+  box(0.1, 3, 3.5, '#9aa0a6', 172, 0, -16.75, false);
+
+  return { group: g, update, cars, peds, pedHits, junctions: JUNCTIONS, lightState: () => ({ axis: greenAxis(), amber: amber() }) };
+}
+
+function makeBus() {
+  const g = new THREE.Group();
+  const red = new THREE.MeshLambertMaterial({ color: '#c8102e' }), glass = new THREE.MeshLambertMaterial({ color: '#1b2433' });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.5, 4, 9), red); body.position.y = 2.3; body.castShadow = true; g.add(body);
+  for (const y of [1.9, 3.5]) { const w = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.8, 8.6), glass); w.position.y = y; g.add(w); }
+  for (const z of [-3, 3]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2.6, 12), new THREE.MeshLambertMaterial({ color: '#111' })); wh.rotation.z = Math.PI / 2; wh.position.set(0, 0.5, z); g.add(wh); }
+  return g;
+}

@@ -1,0 +1,113 @@
+# Freshers (web)
+
+The browser version of Freshers: an open-world UK uni life game by DEGESH. Three.js + Vite, no game engine install.
+
+## Play / develop
+```
+npm install
+npm run dev      # local dev server with hot reload
+npm run build    # production build into dist/
+```
+Deploy: upload `dist/` to Vercel (`npx vercel deploy --prod` from inside `dist`).
+
+## Online players (optional)
+1. Create a free project at https://supabase.com (Realtime is on by default).
+2. Project Settings > API: copy the **Project URL** and the **anon public** key.
+3. Create `dist/config.json` (or `public/config.json` before building):
+   `{ "supabaseUrl": "https://xxxx.supabase.co", "supabaseAnonKey": "eyJ..." }`
+Without it the game runs single-player and shows "Offline".
+
+## v3.3 London edition
+- Everything is London now: Peckham Social, Notting Hill Yard, Southall Palace, Soho Jazz Cellar, Pie & Mash, Chinatown Wok, black cabs, red phone boxes, Belisha beacons, street signs.
+- Skyline (`src/london.js`): the Thames, Big Ben, the London Eye, St Paul's, the Gherkin, the Shard, Tower Bridge. The big map shows the river, districts and road names.
+- Tube: Ealing Broadway, Shepherd's Bush and White City. Buy an Oyster card (£5) and touch in (£2.80).
+- Student houses (brick terraces) instead of halls.
+- SU elections every term: stand for Course Rep, Ents Officer or SU President, put up posters, give a hustings speech, ask people for their vote, vote on election day. Winners get perks.
+- Accounts are compulsory: create an account with a unique username (or sign in) before playing. Needs `supabase_v33.sql` (the `profiles` table). If the servers can't be reached, players can carry on offline.
+
+## Code map
+| File | What it does |
+|---|---|
+| `src/data.js` | All content: places, activities, missions, outfits, housing, businesses, money rules |
+| `src/game.js` | Rules and state: clock, stats, money (only via `apply`), rent, lectures, Heat, missions, saving |
+| `src/world.js` | The 3D campus, lighting/day-night, walkable grid |
+| `src/character.js` | Low-poly student models + name/speech labels |
+| `src/path.js` | Tap-to-walk pathfinding |
+| `src/npc.js` | Students who wander and chat |
+| `src/net.js` | Online players and chat (Supabase Realtime) |
+| `src/ui.js` | HUD, menus, creator, wardrobe, bank, businesses |
+| `src/main.js` | Boot, input, camera, game loop |
+
+
+## What's in v2.2
+- Phone (P key / dock): Messages (NPCs + real players), Calls, Friends, Uni portal, Timetable, Campusgram, Bank, Jobs, Map, Leaderboard, Missions, Settings.
+- Uni life: 4-week terms, coursework with deadlines (Library), exams in week 4 (Sports Hall), term results, Year 1 ending after 3 terms.
+- Campus: Library, Canteen, Student Services, Sports Hall + pitch, Bus stop to town (restaurant job, club, cinema, bowling, chicken shop, market, barber).
+- Relationships: friendship levels, calls, ask a close friend out (60+), dates, bond that fades if you ignore them.
+- Online (Supabase Realtime): see players, campus chat, private messages, shared Campusgram posts, live leaderboard.
+
+## What's new in v2.3
+- Walk inside the Lecture Block, Library, Canteen, your Halls flat and the Students' Union (src/interiors.js).
+- Tap your student card on the reader to open the gates (Lecture Block, Library). Lose it on a night out and you need a new one from Student Services (£10).
+- Real lectures: sit down, the lecturer goes through slides on the projector, then a quick question for bonus Grades.
+- Phones: on-screen joystick, and the in-game phone now closes with ✕ or the home bar.
+
+## What's new in v2.4
+- Student card everywhere: tap in and tap out at the Lecture Block and Library gates (logged in the Uni app), and register your attendance at the green reader before each lecture (on time or late).
+- Library self-service kiosk: tap your card, borrow up to 3 books for 7 days, return them (late fee £1/day). Books double coursework progress for their module and double revision.
+- Walk-in DEGESH store: racks for tracksuits, hoodies, T-shirts, caps and trainers, with mannequins; try things on before you buy; caps, hoodies, tees and trainers show on your character (and to other players online).
+- New mission: Card Carrying Student.
+
+## What's new in v2.5
+- New people: jointed human characters (hips, knees, elbows, neck), faces that blink (eyes, brows, nose, mouth, ears), 6 hair styles (Short, Afro, Long, Buzz, Braids, Bun), proper walk/run cycle, sitting and idle breathing.
+- Needs like a real life sim: Food (hunger) and Hygiene meters. Eat, cook, shower and do laundry. Starving drains energy; smelling bad halves Rep gains.
+- Halls: bathroom (shower), laundry room, cook groceries in the flat kitchen. Corner Shop and market sell groceries.
+- Personal tutor office hours (Lecture Block lobby, Tue/Thu 13-16, once a week, Grades +4).
+- Bikes and e-scooters from the bike shop in town: ride them round campus (🚲 button), visible on your character.
+- Wednesday society night bonus at the SU. New missions: Adulting, Wheels.
+
+## What's new in v2.6
+- Choose your course (Cybersecurity, Business, Law, Nursing, Computer Science, or Undecided): own modules, coursework, books and lecture slides (src/courses.js).
+- First-time tutorial (replay from Menu). Graphics setting: Performance (no shadows, default on phones) or Quality. Background music (generated, toggle in Menu).
+- Train Station (west end of the avenue): Railcard, day out in London, go home to see Mum, Brighton beach day, internship interviews and paid Friday internship days.
+- Campus events calendar: Freshers Fair, Halloween, Bonfire Night, Careers Fair, Winter Ball, Summer Ball, with limited DEGESH drops. SU texts you about them.
+- Your room: homeware store in town (posters, plant, rug, fairy lights, desk lamp, speaker, games console); they appear in your room and give bonuses.
+- Driving school (lessons, theory, practical) and a first car. Shared house as a new housing option.
+- Weather: rainy days. Quieter campus at night.
+- Online: study together in the library for bonus grades, quick invites, send £10 gifts to real players.
+- 3-year degree: after year 3, Graduation Day with your final classification and a graduate job offer.
+- "Shop the real DEGESH collection" link in the in-game store.
+
+## What's new in v2.7
+- Accounts and cloud saves (src/cloud.js): sign in or create an account from the title screen or Menu. Your save uploads automatically every time the game saves, and loads on any device. If the device you sign in on is further ahead, that save wins.
+- Supabase tables: `saves` (one row per player, row level security so players can only read/write their own) and `events` (insert-only analytics: session_start, new_game, mission_done, term_report, graduated, game_over).
+- To see analytics: Supabase dashboard > Table editor > events (or SQL: select name, count(*) from events group by name).
+
+## What's new in v2.8
+- **The city** east of campus: roads, traffic lights, cars that stop at reds and honk, pedestrians, houses with addresses, a tower block, a park and a Metro entrance.
+- **Clubs with their own music**: Lagos Nights (Afrobeats & Amapiano), The Shed (Grime), Yard Vibes (Dancehall), Bhangra Palace, Warehouse 9 (House & Techno), Low Key Jazz Bar (Lo-fi). Open 20:00-04:00, £8 entry once a night. All music is generated live (`music.js`), no audio files.
+- **Driving**: proper steering and speed, speedometer, car radio with stations, gold GPS line and a minimap that follows you.
+- **Phone**: type anything to Mum, flatmates, friends or your partner and they answer in their own voice (`chatbrain.js`). Voice notes (real mic recordings, sent live to online players). **Snap** camera with selfie/back cameras, filters, stickers and captions; post to Campusgram or send to anyone. Gallery, **Nightlife** and **FoodDash** apps.
+- **FoodDash deliveries**: pick up from Jollof Kitchen, Chicken Palace or Wok This Way and drop at a real address before the timer ends. Fast drops earn tips.
+- Text a mate "club tonight?" and they meet you there for bonus Rep.
+
+## What's new in v2.9
+- **Eastside**: the city now runs past the clubs to Arena Road. New: Box Office, Laugh Factory, Westway Arena, AdSpace Agency and the Police Station, with more roads, junctions, traffic and houses.
+- **Shows and tickets**: buy tickets at the Box Office or in the phone Wallet (with a scannable ticket). Comedy, poetry and open mic Mon to Wed at the Laugh Factory; Grime, Afrobeats, Amapiano and R&B Thu to Sun at Westway Arena. No ticket, no entry.
+- **Billboards** (8, including the Arena's big screen and one on top of Thames Tower) rotate DEGESH drops, the DEGESH TikTok live, tonight's show, sponsor ads and players' own ads. Tap a billboard to open it.
+- **AdSpace Agency**: book your own billboard campaign (personal brand, businesses or party). Online players see your ad too.
+- **DEGESH store, for real**: a drop wall and phone app fed by the drop feed, with countdowns to release time, "Buy the real one" links to degeshfashions.com, a TikTok live screen, and a ring light where you go live.
+- **Go Live**: stream from anywhere, with viewers, comments and gifts (real game money), shout-outs and showing your fit.
+- **Story**: five chapters with Tunde, Kemi, Maya and Officer Davies.
+- **20 hidden DEGESH tags**: find them all for the Gold Tag tracksuit.
+- **Street events**: busker, dance battle, food market, DEGESH giveaway, cage football and a car meet.
+- **Police**: red lights and speed cameras raise Heat. At Heat 40 the police chase you, so lose them or get pulled over (£60 fine).
+- **Admin page** (`/admin.html`): publish DEGESH drops (photo, price, colours, product link, release time), flip the TikTok live on or off, and run sponsor billboard ads. Needs `supabase_v29.sql` run once.
+
+## What's new in v3.0
+- **Sit, lie down, sleep**: tap any bench, sofa, chair or bed to sit or lie on it. Resting slowly brings back Energy. Beds offer sleep until morning, a power nap or just lying there. Benches by the fountain, in the park, at the Metro, on Arena Road and outside FreshMart; seats in Halls, the SU, the clubs, the Laugh Factory and your home.
+- **Full map** (🗺️ button or the minimap): drag, zoom, tap any place to walk there, set a purple GPS line, or call a cab.
+- **Zoom Cabs**: ride anywhere for £3 + 6p a metre (phone app or the map).
+- **Your home**: move to a studio in Thames Tower or the shared house at 26 Victoria Street and get a real place with a bed, sofa and TV, kitchen, bathroom, desk and a city view. 🏠 Home in the dock takes you there.
+- **International students**: pick where you're from (12 countries). You land at Heathrow, arrive by train with a suitcase, get money from home each term, have a 20 hours a week work limit in term, and a "Settling in the UK" checklist: UK SIM, International Office, bank account, GP, International Students' Society.
+- **New places**: Westway Bank (savings with 2% weekly interest) and FreshMart (cheap big shop and a world foods aisle).
