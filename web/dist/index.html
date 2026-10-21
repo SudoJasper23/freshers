@@ -309,6 +309,35 @@
     .pact { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 9px 10px; border-radius: 12px; background: rgba(39,71,255,.22); border: 1px solid rgba(39,71,255,.5); text-align: left; }
     .pact span { font-size: 18px; } .pact b { font-size: 13px; } .pact small { font-size: 10px; color: var(--muted); }
     .pact.off { background: rgba(255,255,255,.04); border-color: var(--line); opacity: .6; }
+
+    /* ---------- 3D map ---------- */
+    #map3d { position: fixed; inset: 0; z-index: 38; touch-action: none; cursor: grab; user-select: none; }
+    body.map3d-on #hud, body.map3d-on #nav, body.map3d-on #minimap, body.map3d-on #mapBtn, body.map3d-on #prompt, body.map3d-on #tut, body.map3d-on #standBtn, body.map3d-on #joy { display: none !important; }
+    #map3d .m3-top { position: absolute; top: calc(10px + var(--safe-t, 0px)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 10px 12px 10px 20px; border-radius: 999px; background: rgba(255,255,255,.94); color: #14182b; font-weight: 800; font-size: 15px; box-shadow: 0 8px 30px rgba(0,0,0,.25); white-space: nowrap; }
+    #map3d .m3-on { color: #16a34a; display: flex; align-items: center; gap: 6px; } #map3d .m3-on .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+    #map3d .m3-money { font-family: 'Archivo Black', sans-serif; }
+    #map3d .m3-x { width: 36px; height: 36px; border-radius: 50%; background: #2747ff; color: #fff; padding: 0; font-size: 16px; }
+    #map3d .m3-bar { position: absolute; top: calc(66px + var(--safe-t, 0px)); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: rgba(255,255,255,.9); box-shadow: 0 6px 24px rgba(0,0,0,.2); }
+    #map3d .m3-bar button, #map3d .m3-area { border-radius: 999px; padding: 9px 14px; font-weight: 800; font-size: 14px; background: transparent; color: #14182b; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    #map3d .m3-area { background: #14182b; color: #fff; } #map3d .m3-area select { background: transparent; color: #fff; border: 0; font: inherit; font-weight: 800; outline: none; cursor: pointer; } #map3d .m3-area option { color: #14182b; }
+    #map3d .m3-bar button.on { background: #2747ff; color: #fff; }
+    #map3d .m3-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    #map3d .m3l { position: absolute; left: 0; top: 0; pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 7px; border-radius: 999px; background: rgba(255,255,255,.93); color: #14182b; font-weight: 700; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.22); cursor: pointer; will-change: transform; }
+    #map3d .m3l i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #eef1ff; font-size: 13px; }
+    #map3d .m3l.major { font-weight: 900; } #map3d .m3l.lm { background: rgba(20,24,43,.88); color: #fff; } #map3d .m3l.lm i { background: rgba(255,255,255,.15); } #map3d .m3l:hover { background: #fff; transform-origin: center; }
+    #map3d .m3me { position: absolute; left: 0; top: 0; pointer-events: none; padding: 4px 10px; border-radius: 999px; background: #ffcf3d; color: #1a1300; font-size: 11px; letter-spacing: 1px; box-shadow: 0 0 0 4px rgba(255,207,61,.35); }
+    #map3d .m3-zoom { position: absolute; right: 14px; bottom: calc(24px + var(--safe-b)); display: flex; flex-direction: column; gap: 8px; }
+    #map3d .m3-zoom button { width: 46px; height: 46px; border-radius: 14px; background: rgba(255,255,255,.93); color: #14182b; font-size: 22px; font-weight: 900; padding: 0; box-shadow: 0 4px 14px rgba(0,0,0,.22); }
+    #map3d .m3-card { position: absolute; left: 50%; bottom: calc(18px + var(--safe-b)); transform: translateX(-50%); width: min(440px, calc(100% - 24px)); background: rgba(255,255,255,.97); color: #14182b; border-radius: 22px; padding: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.35); cursor: default; }
+    #map3d .m3c-h { display: flex; gap: 10px; align-items: flex-start; } #map3d .m3c-h > i { font-style: normal; font-size: 22px; width: 42px; height: 42px; border-radius: 12px; background: #eef1ff; display: grid; place-items: center; flex: none; }
+    #map3d .m3c-h b { font-size: 17px; display: block; } #map3d .m3c-h small { color: #5b6280; } #map3d .m3c-h div { flex: 1; }
+    #map3d .m3c-x { background: #eef1ff; color: #14182b; width: 32px; height: 32px; padding: 0; border-radius: 50%; }
+    #map3d .m3c-meta { margin: 8px 0 2px; font-weight: 800; font-size: 13px; color: #2747ff; }
+    #map3d .m3c-acts { display: flex; gap: 8px; margin-top: 8px; } #map3d .m3c-acts button { flex: 1; padding: 12px 6px; border-radius: 14px; font-weight: 900; background: #2747ff; color: #fff; } #map3d .m3c-acts button.gold { background: #ffcf3d; color: #1a1300; }
+    @media (max-width: 600px) {
+      #map3d .m3-top { gap: 10px; font-size: 13px; padding: 8px 8px 8px 14px; } #map3d .m3-bar { top: calc(58px + var(--safe-t, 0px)); } #map3d .m3-bar button, #map3d .m3-area { padding: 8px 10px; font-size: 12px; } #map3d .m3-bar .w { display: none; } #map3d .m3-bar button { padding: 8px 11px; font-size: 16px; }
+      #map3d .m3l { font-size: 11px; padding: 4px 9px 4px 5px; } #map3d .m3l i { width: 18px; height: 18px; font-size: 11px; }
+    }
     #bigmap { position: fixed; inset: 0; z-index: 40; background: #0a1022; }
     #bigmap canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
     #bigmap .bm-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 12px; padding: calc(10px + var(--safe-t, 0px)) 14px 10px; background: linear-gradient(#0a1022ee, #0a102200); color: #fff; pointer-events: none; }
@@ -431,6 +460,8 @@
     .apply .letter .lh { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; } .apply .letter .lh small { display: block; color: #666; font-size: 12px; }
     .apply .letter .crest { --uc2: #111; }
     .apply .letter .dtype { display: inline-block; background: #e9f9ef; color: #146c3b; font-weight: 900; padding: 4px 10px; border-radius: 6px; margin: 4px 0; }
+    .apply .letter .gamebadge { display: inline-block; font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #fff; background: #14182b; padding: 4px 8px; border-radius: 6px; margin-bottom: 10px; }
+    .apply .letter .fine { font-size: 11px; color: #777; border-top: 1px solid #e5e0d4; padding-top: 8px; margin-top: 10px; }
     .apply .letter .sig { font-family: 'Brush Script MT', cursive; font-size: 18px; color: #333; margin-top: 12px; }
     .apply .opt small { display: block; margin-top: 2px; }
     .idcard .crestmini { position: absolute; left: 14px; bottom: 12px; font-weight: 900; font-size: 11px; letter-spacing: 1px; padding: 4px 8px; border-radius: 6px 6px 12px 12px; border: 2px solid rgba(255,255,255,.7); }
@@ -513,8 +544,9 @@
       .screen { padding: 8px; }
     }
   </style>
-  <script type="module" crossorigin src="./assets/main-4wqz24Pl.js"></script>
+  <script type="module" crossorigin src="./assets/main-B4FyrVfK.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/cloud-D7lT0mbN.js">
+  <link rel="modulepreload" crossorigin href="./assets/admissions--sA5dDBi.js">
 </head>
 <body>
   <canvas id="scene"></canvas>

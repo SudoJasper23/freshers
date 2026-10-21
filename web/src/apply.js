@@ -19,7 +19,7 @@ export function startApplication(ui, start, onDone) {
   const a = {
     name: start.name || NAMES[Math.floor(Math.random() * NAMES.length)],
     country: start.country || 'uk', grades: 'abb', ps: 'passion',
-    uni: start.uni || 'ebu', course: start.course || 'general',
+    uni: start.uni || 'uwl', course: start.course || 'general',
     look: { ...start.look }, ticks: {}, about: { stage: '', realUni: '', updates: false },
   };
   const points = () => (GRADES.find(g => g.id === a.grades) || GRADES[0]).points;
@@ -57,7 +57,7 @@ export function startApplication(ui, start, onDone) {
     const u = uniById(a.uni);
     if (!u.courses.includes(a.course)) a.course = u.courses[0];
     const p = points();
-    const w = open(`${head(2, 'Choose your university', `You have <b>${p} UCAS points</b>. Pick where you want to go and what you want to study.`)}
+    const w = open(`${head(2, 'Choose your university', `You have <b>${p} UCAS points</b>. Pick where you want to go and what you want to study.<br/><small>Real London universities, played for fun: Freshers isn't affiliated with them, and entry points are rough guides for the game.</small>`)}
       <div class="unis">${UNIS.map(x => `
         <button class="uni ${a.uni === x.id ? 'on' : ''}" data-uni="${x.id}" style="--uc:${x.colour};--uc2:${x.colour2}">
           <span class="crest">${x.short}</span>
@@ -85,13 +85,14 @@ export function startApplication(ui, start, onDone) {
       const deg = c.id === 'general' ? 'Foundation Year in General Studies' : c.id === 'law' ? 'LLB (Hons) Law' : c.id === 'nursing' ? 'BSc (Hons) Adult Nursing' : `BSc (Hons) ${c.name}`;
       a.degree = deg;
       w.querySelector('.sheet').innerHTML = `${head(3, d.type === 'clearing' ? '🎉 You got in through Clearing!' : '🎉 You got an offer!', '')}
-        <div class="letter" style="--uc:${u.colour}">
-          <div class="lh"><span class="crest">${u.short}</span><div><b>${esc(u.name)}</b><small>Admissions Office · ${esc(u.area)}</small></div></div>
-          <p>Dear ${esc(a.name)},</p>
-          <p>We are delighted to offer you a place on <b>${esc(deg)}</b>, starting in <b>September 2026</b>.</p>
+        <div class="letter game" style="--uc:${u.colour}">
+          <div class="gamebadge">🎮 FRESHERS GAME · IN-GAME OFFER</div>
+          <div class="lh"><span class="crest">${u.short}</span><div><b>${esc(u.name)}</b><small>${esc(u.area)} · in Freshers</small></div></div>
+          <p>Hi ${esc(a.name)},</p>
+          <p>In the game, you've got a place on <b>${esc(deg)}</b> at <b>${esc(u.name)}</b>, starting in <b>September 2026</b>.</p>
           <p class="dtype">${esc(d.title)}</p><p>${esc(d.line)}</p>
-          <p>Your student number is <b>${a.studentNo}</b>. Accept your offer to start online enrolment.</p>
-          <p class="sig">Head of Admissions<br/>${esc(u.name)}</p>
+          <p>Your in-game student number is <b>${a.studentNo}</b>. Accept your offer to start enrolment.</p>
+          <p class="fine">This is part of the Freshers game, not a real offer. Freshers is not affiliated with or endorsed by ${esc(u.name)}. To apply for real, use UCAS.</p>
         </div>
         <div class="row"><button class="ghost" id="aChange" style="flex:1">Change choice</button><button class="primary" id="aAccept" style="flex:2">Accept offer (firm) ✓</button></div>`;
       w.querySelector('#aChange').onclick = step2;
@@ -137,22 +138,22 @@ export function startApplication(ui, start, onDone) {
   // ---------- your student ID card ----------
   function idCard() {
     const u = uniById(a.uni), c = COURSES.find(x => x.id === a.course) || COURSES[0];
-    const w = open(`${head(5, "You're enrolled! 🎓", 'Here is your student ID. You tap it at the gates, the library and the lecture register.')}
+    const w = open(`${head(5, "You're enrolled! 🎓", 'Here is your Freshers student card. You tap it at the gates, the library and the lecture register in the game.')}
       <div class="idcard big" style="background:linear-gradient(135deg, ${u.colour}, ${u.colour2})">
-        <div class="top"><b>${esc(u.name.toUpperCase())}</b><span>STUDENT</span></div>
+        <div class="top"><b>FRESHERS · ${esc(u.short)}</b><span>GAME CARD</span></div>
         <div class="mid"><div class="photo" style="background:${a.look.skin}"><i style="background:${a.look.hair}"></i></div>
           <div class="who"><b>${esc(a.name)}</b><small>${esc(c.id === 'general' ? 'Foundation Year' : c.name)}</small><small>Student no. ${a.studentNo}</small><small>Valid until 07/2029</small></div></div>
-        <div class="crestmini">${u.short}</div><div class="yr">2026/27 · ${esc(u.area.split(',')[0])}</div>
+        <div class="crestmini">${u.short}</div><div class="yr">In-game card · not a real ID</div>
         <div class="nfc">))))</div>
       </div>
       <button class="primary" id="aGo">Start Freshers' Week ›</button>
-      <button class="ghost" id="aShare">📣 Share that I got into ${esc(u.short)}</button>`, 5);
+      <button class="ghost" id="aShare">📣 Share my Freshers uni pick</button>`, 5);
     w.querySelector('#aGo').onclick = () => {
       ui.close();
       onDone({ name: a.name, look: a.look, course: a.course, country: a.country, uni: a.uni, studentNo: a.studentNo, degree: a.degree, grades: a.grades, ps: a.ps, decision: a.decision, about: a.about });
     };
     w.querySelector('#aShare').onclick = () => {
-      const text = `I just got into ${u.name} to study ${c.id === 'general' ? 'a foundation year' : c.name} on Freshers 🎓 Uni life in London, free in your browser:`;
+      const text = `I picked ${u.name} for ${c.id === 'general' ? 'a foundation year' : c.name} in Freshers 🎓 Uni life in London, free in your browser:`;
       const url = location.origin + '/';
       if (navigator.share) navigator.share({ title: 'Freshers', text, url }).catch(() => {});
       else { navigator.clipboard?.writeText(`${text} ${url}`); w.querySelector('#aShare').textContent = 'Copied! Paste it on TikTok or LinkedIn ✓'; }

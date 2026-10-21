@@ -31,6 +31,7 @@ import { countdown } from './interiors.js';
 import { ROADS, regionOf } from './city.js';
 import { buildTransit, BUS_STOPS } from './transit.js';
 import { BigMap } from './bigmap.js';
+import { Map3D } from './map3d.js';
 import { COUNTRIES } from './content.js';
 installExtras(Game);
 Feeds.start();
@@ -153,7 +154,7 @@ const ui = new UI(game, {
   onActivity: (id) => (id === 'Lecture' && inside?.id === 'lecture' ? startLecture() : false),
   cardInfo: () => {
     const u = uniById(game.s?.school || profile?.uni), c = COURSES.find(x => x.id === (game.s?.course || profile?.course));
-    return { name: profile.name, look: profile.look, lost: !!game.s.flags.lostCard, uniName: u.name, uniColour: u.colour, uniColour2: u.colour2, studentNo: game.s?.studentNo || profile?.studentNo, courseName: c && c.id !== 'general' ? c.name : 'Foundation Year' };
+    return { name: profile.name, look: profile.look, lost: !!game.s.flags.lostCard, uniName: u.name, uniShort: u.short, uniColour: u.colour, uniColour2: u.colour2, studentNo: game.s?.studentNo || profile?.studentNo, courseName: c && c.id !== 'general' ? c.name : 'Foundation Year' };
   },
   sfx: name => (sfx[name] || sfx.tap)(),
   claimStore: () => claimStore(),
@@ -187,6 +188,8 @@ const ui = new UI(game, {
   sleepAction: kind => bedAction(kind),
 });
 const phone = new Phone(game, ui, {
+  cloud: () => cloud,
+  payUrl: (p, target) => Cloud.payUrl(p, target, cloud.email),
   goTo: place => { if (place) walkToPlace(place); },
   net: () => net,
   sendCampus: text => net?.sendChat(text),
@@ -206,7 +209,7 @@ const phone = new Phone(game, ui, {
   cancelDelivery: () => endDelivery(false, 'Order cancelled.'),
   delivery: () => job,
   goLive: () => goLive(),
-  openMap: focus => { phone.close(); bigmap.open(focus); },
+  openMap: focus => { phone.close(); map3d.open(focus); },
   cab: id => { phone.close(); const p = PLACES.find(x => x.id === id); if (p) takeCab(p); },
   cabQuote: id => { const p = PLACES.find(x => x.id === id); return p ? game.cabQuote(herePos(), p.door) : null; },
   homeId: () => homePlace().id,
@@ -897,7 +900,7 @@ function goHome() {
   const h = homePlace();
   if (inside?.id === h.id) return game.notify("You're home.");
   const [hx, hz] = herePos(), d = Math.hypot(hx - h.door[0], hz - h.door[1]);
-  if (d > 70) return bigmap.open(h.door) || bigmap.pick(h);
+  if (d > 70) { map3d.open(h.door); return map3d.pick(h); }
   walkToPlace(h);
 }
 let waypoint = null, wpLine = null, wpT = 0;
@@ -1090,6 +1093,23 @@ const bigmap = new BigMap({
     if (marker.visible && marker.userData.pos && !inside) { const p = marker.userData.pos; g.fillStyle = '#ffcf3d'; g.fillRect(X(p[0]) - 6, Z(p[1]) - 6, 12, 12); }
   },
 });
+
+// The 3D map (the live city from above, with place labels). The flat map is its "2D" button.
+const map3d = new Map3D({
+  camera, scene, renderer, player, game,
+  here: () => herePos(),
+  placeMeshes: () => world.placeMeshes, ground: () => world.ground,
+  quote: at => ({ price: fmtMoney(game.cabQuote(herePos(), at).price) }),
+  onWalk: t => { if (Array.isArray(t)) { if (inside) exitInterior(); walkTo(t[0], t[1]); } else walkToPlace(t); },
+  onWaypoint: t => setWaypoint(t),
+  onCab: t => takeCab(t),
+  onTube: () => { const st = nearestTube(); if (st) walkToPlace(st); },
+  open2d: () => bigmap.open(),
+  online: () => (net ? net.others.size + 1 : 1),
+  money: () => (game.state ? fmtMoney(game.s.money) : ''),
+  time: () => (game.state ? `${game.weekday} ${game.timeText}` : ''),
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && map3d.active) map3d.close(); });
 
 // ---------- international students arrive with a suitcase ----------
 let suitcase = null;
@@ -1293,6 +1313,7 @@ function arrive() {
 // ---------- camera ----------
 const cam = { yaw: 0.35, pitch: 0.82, dist: 19, target: new THREE.Vector3(), manualAt: -1e9, side: 'south' };
 function updateCamera(dt) {
+  if (map3d.active) { map3d.update(dt); return; }
   // Front page / applying: a slow flyover of the city behind the menus.
   if (ui.attract && !game.state) {
     cam.yaw += dt * 0.035;
@@ -1542,8 +1563,8 @@ function drawMinimap() {
   mctx.beginPath(); mctx.moveTo(0, -10); mctx.lineTo(7, 8); mctx.lineTo(-7, 8); mctx.closePath(); mctx.fill(); mctx.stroke();
   mctx.restore();
 }
-mini.addEventListener('click', () => { if (game.state && !sheetOpen) bigmap.open(); });
-document.getElementById('mapBtn').addEventListener('click', () => { if (game.state && !sheetOpen) bigmap.open(); });
+mini.addEventListener('click', () => { if (game.state && !sheetOpen) map3d.open(); });
+document.getElementById('mapBtn').addEventListener('click', () => { if (game.state && !sheetOpen) map3d.open(); });
 
 // ---------- loop ----------
 function resize() {
@@ -1577,7 +1598,7 @@ function frame() {
     scene.background.set('#121a33'); scene.fog.color.set('#121a33');
     inside.update(dt, now, player.position);
   } else {
-    world.setTime(game.state ? game.s.hour : 15, player.position);
+    world.setTime(game.state ? game.s.hour : 15, map3d.active ? map3d.target : player.position);
     if (game.state && game.raining) { scene.background.lerp(GREY, 0.55); scene.fog.color.copy(scene.background); world.sun.intensity *= 0.45; }
   }
   updateRain(dt);
@@ -1688,4 +1709,4 @@ gateThen(boot);
 
 // Debug hook for automated tests.
 window.__tapHot = h => walkToHotspot(h);
-window.__freshers = { meetPerson, camera, cam, game, player, ui, phone, walkToPlace, PLACES, students, enterInterior, exitInterior, world, bigmap, takeCab, setWaypoint, sitOn, standUp, goSit, get lounging() { return lounging; }, get path() { return path; }, transit, boardBus, getOffBus, tapBus, get busRide() { return busRide; }, get tubeWait() { return tubeWait; }, tubeTo, get inside() { return inside; }, get net() { return net; } };
+window.__freshers = { map3d, meetPerson, camera, cam, game, player, ui, phone, walkToPlace, PLACES, students, enterInterior, exitInterior, world, bigmap, takeCab, setWaypoint, sitOn, standUp, goSit, get lounging() { return lounging; }, get path() { return path; }, transit, boardBus, getOffBus, tapBus, get busRide() { return busRide; }, get tubeWait() { return tubeWait; }, tubeTo, get inside() { return inside; }, get net() { return net; } };

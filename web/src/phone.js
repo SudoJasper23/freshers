@@ -1,3 +1,4 @@
+import { client } from './cloud.js';
 // The in-game phone: messages (NPCs + real players online), friends, uni portal, timetable,
 // bank, jobs, map, Campusgram and settings. Opening it pauses the clock like any menu.
 import { ACTIVITIES, CLUB_ENTRY, ASSIGNMENTS, BOOKS, DATES, EXAMS, HOUSING, LECTURES, PLACES, TOWN, classify } from './data.js';
@@ -19,6 +20,8 @@ const APPS = [
   { id: 'nightlife', name: 'Nightlife', ic: '🪩', bg: 'linear-gradient(135deg,#ff3df0,#4b1fff)' },
   { id: 'fooddash', name: 'FoodDash', ic: '🛵', bg: 'linear-gradient(135deg,#ff6a3d,#e0262f)' },
   { id: 'vote', name: 'SU Vote', ic: '🗳️', bg: 'linear-gradient(135deg,#6e4ba6,#2747ff)' },
+  { id: 'adsmgr', name: 'Ads Manager', ic: '📢', bg: 'linear-gradient(135deg,#2747ff,#0b1a6b)' },
+  { id: 'store', name: 'Store', ic: '🛍️', bg: 'linear-gradient(135deg,#ffcf3d,#d4a514)' },
   { id: 'goals', name: 'Goals', ic: '🏆', bg: 'linear-gradient(135deg,#ffe08a,#ff7a2f)' },
   { id: 'cab', name: 'Zoom Cabs', ic: '🚕', bg: 'linear-gradient(135deg,#ffcf3d,#121214)' },
   { id: 'live', name: 'Go Live', ic: '🔴', bg: 'linear-gradient(135deg,#25f4ee,#111 45%,#fe2c55)' },
@@ -93,6 +96,8 @@ export class Phone {
     if (app === 'partner') { if (this.game.s.partner) { app = 'chat'; arg = 'partner'; } else app = 'friends'; }
     if (app === 'missions') { this.view = null; return this.ui.showMissions(); }
     if (app === 'vote') { this.view = null; return this.ui.showElections(); }
+    if (app === 'store') { this.view = null; return this.ui.showStore(); }
+    if (app === 'adsmgr') this.loadAds();
     if (app === 'settings') { this.view = null; return this.ui.showMenu(); }
     if (app !== 'camera') this.stopCamera();
     if (this.rec && app !== 'chat') { this.rec.ctl?.cancel(); this.rec = null; }
@@ -156,6 +161,10 @@ export class Phone {
     const [k, ...rest] = a.split(':');
     const arg = rest.join(':');
     if (k === 'close') return this.close();
+    if (k === 'adsnew') { window.open('./ads.html', '_blank', 'noopener'); return; }
+    if (k === 'adspay') { const a = this.ads?.mine.find(x => x.id === arg), p = this.ads?.pkgs.find(x => x.id === a?.package); const url = p && this.hooks.payUrl?.(p, a.id); if (url) window.open(url, '_blank', 'noopener'); else this.game.notify('Payments for ads are being set up.', 'bad'); return; }
+    if (k === 'adsgame') { this.close(); return this.hooks.goTo(PLACES.find(p => p.id === 'adagency')); }
+    if (k === 'adsrefresh') { this.ads = null; this.loadAds(); return this.render(); }
     if (k === 'vn') return this.startVN();
     if (k === 'vnstop') return this.rec?.ctl ? this.rec.ctl.stop() : this.finishVN(null);
     if (k === 'vncancel') { this.rec?.ctl?.cancel(); this.rec = null; return this.refresh(); }
@@ -706,6 +715,37 @@ export class Phone {
     html += `<div class="ph-h">Achievements · ${got}/${ACHIEVEMENTS.length}</div>`;
     html += ACHIEVEMENTS.map(a => { const d = g.s.achieved?.[a.id]; return `<div class="ph-line" style="${d ? '' : 'opacity:.5'}"><span>${d ? a.icon : '🔒'} <b>${esc(a.name)}</b> · ${esc(a.text)}</span><b>${d ? 'Day ' + d : ''}</b></div>`; }).join('');
     return { title: 'Goals', sub: `${ch.filter(c => c.done).length}/3 today`, html };
+  }
+
+  // ---------- Ads Manager: real brands on every billboard ----------
+  async loadAds() {
+    const cloud = this.hooks.cloud?.();
+    try {
+      const c = await client();
+      if (!c) return;
+      const pk = await c.from('store_products').select('*').eq('kind', 'ad').eq('active', true).order('sort');
+      const mine = cloud?.user ? await c.from('game_ads').select('*').eq('owner', cloud.user.id).order('created_at', { ascending: false }) : { data: [] };
+      const live = await c.from('game_ads').select('id', { count: 'exact', head: true }).eq('active', true);
+      this.ads = { pkgs: pk.data || [], mine: mine.data || [], live: live.count || 0 };
+    } catch { this.ads = { pkgs: [], mine: [], live: 0 }; }
+    if (this.view?.app === 'adsmgr') this.render(true);
+  }
+  app_adsmgr() {
+    const A = this.ads, pence = p => `£${(p / 100).toFixed(2).replace(/\.00$/, '')}`;
+    const ST = { awaiting_payment: ['Unpaid', 'red'], in_review: ['In review', 'gold'], live: ['Live', 'green'], rejected: ['Not approved', 'red'], ended: ['Ended', ''] };
+    let html = `<div class="ph-card" style="background:linear-gradient(135deg,#2747ff,#0b1a6b)"><b style="font-size:17px">📢 Advertise on Freshers</b><small style="display:block;opacity:.9;margin-top:4px">Put your real brand on every billboard in the game. Students tap it to visit your site. Every ad is checked before it goes live.</small></div>`;
+    if (!A) return { title: 'Ads Manager', html: html + '<p class="ph-note">Loading...</p>' };
+    html += `<div class="ph-h">Your campaigns</div>`;
+    html += A.mine.length ? A.mine.map(a => {
+      const st = a.status === 'live' && a.ends_at && Date.parse(a.ends_at) < Date.now() ? 'ended' : a.status;
+      const [label, col] = ST[st] || [st, ''];
+      return `<div class="ph-row static"><span class="av" style="background:${esc(a.colour || '#121214')}">${a.image_url ? '🖼️' : '📢'}</span><span class="tx"><b>${esc(a.brand)}: ${esc(a.headline)}</b><small>${st === 'live' && a.ends_at ? `Running until ${new Date(a.ends_at).toLocaleDateString('en-GB')}` : esc(a.review_note || A.pkgs.find(p => p.id === a.package)?.name || '')}</small></span>${st === 'awaiting_payment' ? `<button class="ph-pill gold" data-act="adspay:${a.id}">Pay</button>` : `<span class="ph-pill ${col}">${label}</span>`}</div>`;
+    }).join('') : '<p class="ph-note">No campaigns yet. Create one in a couple of minutes.</p>';
+    html += `<button class="ph-pill big" data-act="adsnew" style="margin-top:8px">➕ New campaign</button>`;
+    html += `<div class="ph-h">Prices</div>` + (A.pkgs.length ? A.pkgs.map(p => `<div class="ph-line"><span><b>${esc(p.name)}</b> · ${esc(p.blurb || '')}</span><b>${pence(p.price_pence)}</b></div>`).join('') : '<p class="ph-note">Ad packages are coming soon.</p>');
+    html += `<div class="ph-h">Just for fun</div><button class="ph-row" data-act="adsgame"><span class="av">🎮</span><span class="tx"><b>In-game billboard</b><small>Put your character's name up with in-game money at the AdSpace Agency</small></span><span class="ph-pill">Go ›</span></button>`;
+    html += `<button class="ph-pill" data-act="adsrefresh" style="margin-top:10px">↻ Refresh</button><p class="ph-note">${A.live} ad${A.live === 1 ? '' : 's'} running in the game right now.</p>`;
+    return { title: 'Ads Manager', sub: 'Real brands, real billboards', html };
   }
 
   // ---------- Zoom Cabs ----------
