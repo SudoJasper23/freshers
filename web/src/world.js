@@ -1,7 +1,8 @@
 // The campus: lighting, ground, buildings, trees, props, labels, and the walkable grid.
 import * as THREE from 'three';
 import { PLACES } from './data.js';
-import { buildCity } from './city.js';
+import { buildCity, MA } from './city.js';
+import { buildMarbleArch } from './marblearch.js';
 import { buildLondon } from './london.js';
 
 export const WORLD_HALF = 60; // campus is 120 x 120 metres (z), the city stretches east
@@ -25,9 +26,10 @@ export class World {
     this.buildGround();
     this.buildPlaces();
     this.city = buildCity(scene, this);
-    this.stations = [[-44.2, -4.4, 0], [101.4, 4.6, 0], [162.4, 4.6, 0]]; // Tube roundels
+    this.stations = [[-44.2, -4.4, 0], [101.4, 4.6, 0], [162.4, 4.6, 0], [114.4, 109.6, 0]]; // Tube roundels
     this.london = buildLondon(scene, this);
     this.buildProps();
+    this.marbleArch = buildMarbleArch(scene, this);
     this.buildGrid();
   }
 
@@ -80,9 +82,9 @@ export class World {
 
   // ---------- ground & paths ----------
   buildGround() {
-    const g = new THREE.Mesh(new THREE.PlaneGeometry(420, 260), new THREE.MeshLambertMaterial({ color: '#5f9b4c' }));
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(420, 440), new THREE.MeshLambertMaterial({ color: '#5f9b4c' }));
     g.rotation.x = -Math.PI / 2;
-    g.position.x = 60;
+    g.position.x = 60; g.position.z = 70;
     g.receiveShadow = true;
     g.name = 'ground';
     this.scene.add(g);
@@ -349,6 +351,7 @@ export class World {
     dest.position.set(0, 4.1, 1.31); bus.add(dest);
     bus.position.set(52, 0, -11.6);
     this.scene.add(bus);
+    this.bus = bus;
 
     // A train waiting at the station.
     const train = new THREE.Group();
@@ -361,9 +364,15 @@ export class World {
       const band = new THREE.Mesh(new THREE.BoxGeometry(7.02, 0.25, 2.86), stripe); band.position.set(cx, 1.3, 0); train.add(band);
       for (const wx of [-2.4, 2.4]) { const bogie = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.5, 2.4), new THREE.MeshLambertMaterial({ color: '#111' })); bogie.position.set(cx + wx, 0.3, 0); train.add(bogie); }
     }
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(17, 0.08, 2.2), new THREE.MeshLambertMaterial({ color: '#6b5440' })); rail.position.set(0, 0.04, 0); train.add(rail);
+    // the track runs off the west edge (Ealing Broadway is the end of the Central line)
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(80, 0.08, 2.2), new THREE.MeshLambertMaterial({ color: '#6b5440' })); rail.position.set(-82, 0.04, -12); this.scene.add(rail);
+    for (const dz of [-0.7, 0.7]) { const r = new THREE.Mesh(new THREE.BoxGeometry(80, 0.1, 0.1), new THREE.MeshLambertMaterial({ color: '#9aa0a6' })); r.position.set(-82, 0.12, -12 + dz); this.scene.add(r); }
+    // the platform edge, with a yellow line
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(16, 0.3, 1.2), new THREE.MeshLambertMaterial({ color: '#b7b0a2' })); plat.position.set(-50, 0.15, -9.9); this.scene.add(plat);
+    const yline = new THREE.Mesh(new THREE.BoxGeometry(16, 0.02, 0.15), new THREE.MeshLambertMaterial({ color: '#ffcf3d' })); yline.position.set(-50, 0.31, -10.35); this.scene.add(yline);
     train.position.set(-50, 0, -12);
     this.scene.add(train);
+    this.train = train;
 
     // Five-a-side pitch next to the Sports Hall.
     const pitch = new THREE.Mesh(new THREE.BoxGeometry(16, 0.06, 11), new THREE.MeshLambertMaterial({ color: '#3f9a4a' }));
@@ -394,6 +403,11 @@ export class World {
     for (const [x, z] of this.treeSpots) mark(x - 0.6, z - 0.6, x + 0.6, z + 0.6);
     mark(-this.fountain.r, -this.fountain.r, this.fountain.r, this.fountain.r);
     for (const q of this.zones) if (q.solid) mark(q.x - q.w / 2 - pad, q.z - q.d / 2 - pad, q.x + q.w / 2 + pad, q.z + q.d / 2 + pad);
+    // only west London (campus + city) and Marble Arch are walkable
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const [x, z] = this.cellCentre(i, j);
+      if (!this.inBounds(x, z, 0.5)) this.blocked[j * n + i] = 1;
+    }
     // keep doors walkable
     for (const p of PLACES) { const [i, j] = this.cell(p.door[0], p.door[1]); if (i >= 0 && j >= 0) this.blocked[j * n + i] = 0; }
   }
@@ -416,8 +430,12 @@ export class World {
     for (const p of PLACES) if (Math.abs(x - p.x) < p.w / 2 + r && Math.abs(z - p.z) < p.d / 2 + r) return true;
     if (Math.hypot(x - this.fountain.x, z - this.fountain.z) < this.fountain.r + r) return true;
     for (const q of this.zones) if (q.solid && Math.abs(x - q.x) < q.w / 2 + r && Math.abs(z - q.z) < q.d / 2 + r) return true;
-    if (x < X_MIN + 1 || x > X_MAX - 1 || Math.abs(z) > WORLD_HALF - 1) return true;
+    if (!this.inBounds(x, z, 1)) return true;
     return false;
+  }
+  inBounds(x, z, m = 1) {
+    if (x >= X_MIN + m && x <= X_MAX - m && Math.abs(z) <= WORLD_HALF - m) return true;
+    return x >= MA.x0 + m && x <= MA.x1 - m && z >= MA.z0 + m && z <= MA.z1 - m;
   }
 }
 

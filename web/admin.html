@@ -39,6 +39,7 @@
   .hidden { display: none !important; }
   .preview { width: 100%; max-width: 220px; border-radius: 12px; margin-top: 8px; }
   @media (max-width: 600px) { header h1 { font-size: 18px; } .item { flex-wrap: wrap; } }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; } .tbl td { padding: 5px 4px; border-bottom: 1px solid rgba(255,255,255,.08); } h4 { margin: 14px 0 6px; color: #ffcf3d; }
 </style>
 </head>
 <body>
@@ -53,7 +54,7 @@
     <div class="row"><button class="primary" id="signin">Sign in</button><button id="signup">Create account</button></div>
   </section>
   <section id="app" class="hidden">
-    <div class="tabs"><button data-tab="drops" class="on">🧢 DEGESH drops</button><button data-tab="live">🔴 TikTok live</button><button data-tab="ads">📢 Billboard ads</button></div>
+    <div class="tabs"><button data-tab="drops" class="on">🧢 DEGESH drops</button><button data-tab="live">🔴 TikTok live</button><button data-tab="ads">📢 Billboard ads</button><button data-tab="players">🎓 Players</button><button data-tab="store">💳 Store & prices</button></div>
 
     <div id="tab-drops">
       <div class="card">
@@ -109,6 +110,23 @@
         <div class="row"><button class="gold" id="aSave">Publish ad</button><button id="aCancel" class="hidden">Cancel edit</button></div>
       </div>
       <div class="list" id="aList"></div>
+    </div>
+    <div id="tab-store" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Store products and ad packages</h3>
+        <p class="note">Each product needs a Stripe Payment Link with the <b>same price</b> (Stripe dashboard → Payment Links → New). Paste the link here. Under "After payment", set the confirmation to redirect to <code>https://freshers-three.vercel.app/</code> for store items or <code>https://freshers-three.vercel.app/ads.html?paid=1</code> for ads. Payments only count once Stripe's webhook confirms them.</p>
+        <div class="list" id="sList"></div>
+        <p class="note" style="margin-top:14px"><b>Recent payments</b></p>
+        <div class="list" id="payList"></div>
+      </div>
+    </div>
+    <div id="tab-players" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Who's playing</h3>
+        <p class="note">From the in-game uni application. "Real uni" and "stage" are optional answers players give at enrolment. Use this to target LinkedIn and TikTok posts.</p>
+        <div class="row"><button id="pLoad" class="gold">Refresh</button><button id="pCsv">Download CSV</button></div>
+        <div id="pStats"></div>
+      </div>
     </div>
   </section>
 </main>

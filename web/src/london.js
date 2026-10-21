@@ -152,8 +152,14 @@ export const DISTRICTS = [
   { name: "SHEPHERD'S BUSH", sub: 'the city', x: 92, z: 52 },
   { name: 'WHITE CITY', sub: 'Eastside', x: 158, z: 52 },
   { name: 'RIVER THAMES', sub: '', x: 60, z: -70 },
+  { name: 'CENTRAL LONDON · TUBE ONLY', sub: '', x: 120, z: 78 },
+  { name: 'MARBLE ARCH', sub: '', x: 100, z: 99 },
+  { name: 'HYDE PARK', sub: '', x: 84, z: 158 },
+  { name: 'MAYFAIR', sub: '', x: 166, z: 174 },
 ];
 export const ROAD_NAMES = [
   ['Uxbridge Road', 100, 0, 0], ['Goldhawk Road', 124, -34, 0], ['Westway (A40)', 124, 34, 0],
   ['Wood Lane', 66, 18, 1], ['Holland Road', 94, 18, 1], ['Ladbroke Grove', 120, 18, 1], ['Portobello Road', 150, 18, 1], ['Arena Road', 182, 18, 1],
+  ['Oxford Street', 156, 120, 0], ['Bayswater Road', 80, 120, 0], ['Park Lane', 118, 150, 1], ['Edgware Road', 118, 107, 1],
+  ['Gt Cumberland Pl', 150, 140, 1], ['Orchard Street', 182, 140, 1], ['Seymour Street', 166, 100, 0], ['Upper Brook St', 140, 160, 0],
 ];

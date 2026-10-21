@@ -136,6 +136,7 @@ export const TUBE_STOPS = [
   { id: 'station', name: 'Ealing Broadway', area: 'Campus' },
   { id: 'tube-sb', name: "Shepherd's Bush", area: 'The city · clubs and food' },
   { id: 'tube-wc', name: 'White City', area: 'Eastside · Arena, shops, bank' },
+  { id: 'tube-ma', name: 'Marble Arch', area: 'Central London · Oxford Street, Hyde Park' },
 ];
 
 // ---------- accessories (Westway Jewellers): you can see them on your character ----------

@@ -1,7 +1,7 @@
 // All game content in one place: places, activities, missions, outfits, businesses.
 // Designers edit this file; systems read it. Money is always in pence.
 
-export const VERSION = 'v3.3 web playtest';
+export const VERSION = 'v3.7 web playtest';
 
 // ---------- look ----------
 export const SKIN_TONES = ['#4d3020', '#734a30', '#946645', '#b8855c', '#ddb08f', '#f2cdb0'];
@@ -11,6 +11,7 @@ export const HAIR_STYLES = ['Short', 'Afro', 'Long', 'Buzz', 'Braids', 'Bun'];
 // Everything DEGESH sells. cat: track | hoodie | tee (your top), cap, shoes.
 export const OUTFITS = [
   { id: 'royal', cat: 'track', name: 'DEGESH Royal Blue tracksuit', suit: '#1a38d9', piping: '#ffffff', price: 0, rep: 0 },
+  { id: 'supporter', cat: 'track', name: 'DEGESH Gold Supporter tracksuit', suit: '#d4a514', piping: '#121214', price: 0, rep: 8, secret: true },
   { id: 'black', cat: 'track', name: 'DEGESH Jet Black tracksuit', suit: '#121214', piping: '#ffffff', price: 3500, rep: 3 },
   { id: 'cream', cat: 'track', name: 'DEGESH Cream tracksuit', suit: '#ede3cc', piping: '#262626', price: 4500, rep: 4 },
   { id: 'forest', cat: 'track', name: 'DEGESH Forest tracksuit', suit: '#215933', piping: '#f2d966', price: 5000, rep: 5 },
@@ -52,6 +53,7 @@ export const HOUSING = [
 // ---------- economy rules: every money change goes through these ----------
 export const MONEY_RULES = {
   LoanDrop: { income: true, max: 300000, cap: 300000 },
+  StorePurchase: { income: true, max: 500000, cap: 1000000 },
   JobWage: { income: true, max: 10000, cap: 20000 },
   HustleProfit: { income: true, max: 15000, cap: 30000 },
   Business: { income: true, max: 20000, cap: 40000 },
@@ -329,6 +331,48 @@ export const ACTIVITIES = {
     name: 'Bowling with the flat (2.5h incl. bus)', hours: 2.5, open: [14, 24], perDay: 1, tags: ['Town'],
     stats: { energy: -8, rep: 4, stress: -12 }, money: { type: 'Social', amount: 1200 }, done: 'Strike! Rep +4, Stress -12',
   },
+  Shawarma: {
+    name: 'Shawarma and mint tea (45min)', hours: 0.75, open: [11, 24], perDay: 2,
+    stats: { hunger: 55, energy: 12, stress: -4 }, money: { type: 'Food', amount: 850 }, done: 'Best shawarma in London. Hunger sorted.',
+  },
+  ArchCinema: {
+    name: 'Watch a film (2.5h)', hours: 2.5, open: [12, 24], perDay: 1,
+    stats: { energy: -5, stress: -18, rep: 2 }, money: { type: 'Social', amount: 1300 }, done: 'Proper cinema. Stress -18',
+  },
+  DeptStoreShop: {
+    name: 'Shop on Oxford Street (1h)', hours: 1, open: [10, 21], perDay: 1,
+    stats: { stress: -8, rep: 3 }, money: { type: 'Shop', amount: 3500 }, done: 'New bits from Oxford Street. Rep +3',
+  },
+  StoreShift: {
+    name: 'Retail shift at the department store (5h)', hours: 5, open: [9, 17], perDay: 1,
+    stats: { energy: -22, stress: 5, hunger: -12 }, money: { type: 'JobWage', amount: 6500 }, done: 'Shift done on the shop floor. +£65',
+  },
+  HotelShift: {
+    name: 'Concierge shift at The Arch Hotel (6h)', hours: 6, open: [7, 16], perDay: 1,
+    stats: { energy: -24, stress: 4, rep: 3, hunger: -14 }, money: { type: 'JobWage', amount: 9000 },
+    done: 'Booked tables, called cabs, sorted a guest\'s lost luggage. +£90, Rep +3',
+  },
+  AfternoonTea: {
+    name: 'Afternoon tea at The Arch Hotel (1.5h)', hours: 1.5, open: [12, 18], perDay: 1,
+    stats: { hunger: 30, stress: -12, rep: 3 }, money: { type: 'Social', amount: 2500 }, done: 'Scones, sandwiches and a pot of tea. Very London. Rep +3',
+  },
+  SpeakersCorner: {
+    name: "Give a speech at Speakers' Corner (30min)", hours: 0.5, open: [9, 20], perDay: 1,
+    stats: { rep: 6, energy: -4, stress: -2 }, done: 'A crowd stopped to listen and clapped at the end. Rep +6',
+    fail: { chance: 0.25, stats: { rep: -2, stress: 6 }, text: 'Someone heckled you off the box. Rep -2' },
+  },
+  ParkCafe: {
+    name: 'Coffee at the park café', hours: 0.25, open: [8, 19], perDay: 2,
+    stats: { energy: 10, hunger: 10 }, money: { type: 'Food', amount: 380 }, done: 'Flat white by the park. Energy +10',
+  },
+  ParkWalk: {
+    name: 'Walk round Hyde Park (1h)', hours: 1, open: [6, 21], perDay: 2,
+    stats: { stress: -10, energy: -3 }, done: 'Fresh air, squirrels and swans. Stress -10',
+  },
+  Pedalo: {
+    name: 'Pedalo on the Serpentine (1h)', hours: 1, open: [10, 19], perDay: 1,
+    stats: { stress: -14, rep: 2, energy: -5 }, money: { type: 'Social', amount: 1200 }, done: 'Pedalled round the lake. Stress -14',
+  },
   Market: {
     name: 'Big food shop at the market (2h incl. bus)', hours: 2, open: [8, 19], perDay: 1, tags: ['Town'],
     stats: { energy: 5, stress: -4, hunger: 10 }, money: { type: 'Food', amount: 1800 }, groceries: 6, done: 'Fridge stocked: 6 meals of groceries. Cook them in your flat kitchen.',
@@ -375,6 +419,15 @@ export const PLACES = [
   { id: 'freshmart', noWalk: true, name: 'FreshMart', x: 129.5, z: 25, w: 9, d: 8, h: 6, colour: '#f2f2f2', roof: '#39d98a', door: [129.5, 29.4], actions: ['BigShop', 'HomeTaste', 'BuySIM'], blurb: 'Big supermarket. Cheaper groceries and a world foods aisle.' },
   { id: 'tube-sb', tube: true, noWalk: true, name: "Shepherd's Bush ⊖", x: 99, z: 5.9, w: 3.2, d: 2, h: 3.2, colour: '#e8e4da', roof: '#dc241f', door: [99, 4.5], actions: ['Tube'], blurb: 'Central line. Tap your Oyster.' },
   { id: 'tube-wc', tube: true, noWalk: true, name: 'White City ⊖', x: 160, z: 5.9, w: 3.2, d: 2, h: 3.2, colour: '#e8e4da', roof: '#dc241f', door: [160, 4.5], actions: ['Tube'], blurb: 'Central line. Tap your Oyster.' },
+  // ---------- Marble Arch (central London, reached by Tube from any station) ----------
+  { id: 'tube-ma', tube: true, noWalk: true, name: 'Marble Arch ⊖', x: 112, z: 111, w: 3.2, d: 2, h: 3.2, colour: '#e8e4da', roof: '#dc241f', door: [112, 109.6], actions: ['Tube'], blurb: 'Central line. Tap your Oyster to get back to Ealing or the city.' },
+  { id: 'ma-grill', name: 'Edgware Road Grill', x: 134, z: 109, w: 18, d: 7, h: 9, colour: '#c9b48f', roof: '#3a3f4a', door: [134, 114.2], actions: ['Shawarma'], blurb: 'Shawarma, grilled halloumi and mint tea, open late.' },
+  { id: 'ma-cinema', name: 'Arch Cinema', x: 166, z: 109, w: 22, d: 7, h: 11, colour: '#2b2f45', roof: '#161925', door: [166, 114.2], actions: ['ArchCinema'], blurb: 'The big screen on Oxford Street.' },
+  { id: 'ma-store', name: 'Oxford St Department Store', x: 134, z: 140, w: 22, d: 26, h: 15, colour: '#c9b07a', roof: '#4a4f5a', door: [134, 126], actions: ['DeptStoreShop', 'StoreShift'], blurb: 'Six floors of fashion. Hiring for retail shifts.' },
+  { id: 'ma-hotel', name: 'The Arch Hotel', x: 166, z: 138, w: 22, d: 20, h: 18, colour: '#e8e2d4', roof: '#5a5f68', door: [166, 126.2], actions: ['HotelShift', 'AfternoonTea'], blurb: 'Five-star hotel on Oxford Street. Concierge shifts pay well.' },
+  { id: 'ma-speakers', noWalk: true, name: "Speakers' Corner", x: 104, z: 130.5, w: 3, d: 3, h: 1.2, colour: '#8f8a80', roof: '#6b665e', door: [104, 128.2], actions: ['SpeakersCorner'], blurb: 'Get on the box and say your piece. Anyone can speak here.' },
+  { id: 'ma-cafe', name: 'Hyde Park Café', x: 84, z: 150, w: 8, d: 6, h: 4, colour: '#e3d5b8', roof: '#2f5d3a', door: [84, 146.6], actions: ['ParkCafe', 'ParkWalk'], blurb: 'Coffee and a walk round the park.' },
+  { id: 'ma-boats', name: 'Serpentine Boathouse', x: 76, z: 167, w: 7, d: 4, h: 3.6, colour: '#7a5233', roof: '#3d2a1a', door: [76, 164.6], actions: ['Pedalo'], blurb: 'Pedalos on the lake.' },
   { id: 'jewellers', noWalk: true, name: 'Westway Jewellers', x: 140, z: 24, w: 6, d: 6, h: 6, colour: '#1c1c24', roof: '#e8b923', door: [140, 27.4], actions: ['Accessories'], blurb: 'Chains, watches, shades, bags and headphones.' },
   { id: 'flat4b', terrace: true, name: 'House 4B (rivals)', x: 8, z: -27, w: 8, d: 8, h: 7, colour: '#8d9a72', roof: '#4a523b', door: [8, -21.5], actions: ['PrankRivals'], blurb: 'They keep nicking your milk.' },
 ];

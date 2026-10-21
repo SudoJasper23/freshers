@@ -1,10 +1,10 @@
 // The full map of the area: campus, the city and Eastside. Drag to move, pinch or +/- to zoom,
 // tap a place to walk there, set a GPS waypoint, or get a cab.
 import { PLACES } from './data.js';
-import { ROADS } from './city.js';
+import { ROADS, regionOf } from './city.js';
 import { DISTRICTS, ROAD_NAMES } from './london.js';
 
-const BOUNDS = { x0: -62, x1: 190, z0: -84, z1: 60 };
+const BOUNDS = { x0: -62, x1: 190, z0: -84, z1: 182 };
 const ZONES = DISTRICTS.map(d => ({ name: d.name, x: d.x, z: d.z, colour: d.name.includes('THAMES') ? 'rgba(220,240,255,0.8)' : 'rgba(255,255,255,0.6)' }));
 
 export class BigMap {
@@ -74,6 +74,16 @@ export class BigMap {
     g.fillStyle = '#34373e';
     for (const [x, z, w, d] of ROADS) g.fillRect(X(x - w / 2), Z(z - d / 2), w * s, d * s);
     g.fillStyle = '#5f9b4c'; g.fillRect(X(101), Z(15), 12 * s, 14 * s); // park
+    // between west London and Marble Arch: the rest of the city (Tube only)
+    g.fillStyle = '#5a5f6a'; g.fillRect(X(-62), Z(60), 252 * s, 36 * s);
+    g.fillStyle = '#3a3e47'; g.fillRect(X(-62), Z(96), 120 * s, 86 * s);
+    g.fillStyle = '#bdb7aa'; g.fillRect(X(112), Z(96), 76 * s, 84 * s);
+    g.fillStyle = '#cfc8b8'; g.fillRect(X(58), Z(94), 54 * s, 30 * s);
+    g.fillStyle = '#5f9b4c'; g.fillRect(X(58), Z(125), 54 * s, 55 * s);
+    g.fillStyle = '#3d6f8f'; g.fillRect(X(61), Z(171), 38 * s, 8 * s);
+    g.fillStyle = '#34373e';
+    for (const [x, z, w, d] of ROADS) if (z > 80) g.fillRect(X(x - w / 2), Z(z - d / 2), w * s, d * s);
+    g.fillStyle = '#f1eee6'; g.fillRect(X(94), Z(104), 12 * s, 4 * s); // the arch
     g.fillStyle = '#3d6f8f'; g.fillRect(X(-160), Z(-86), 520 * s, 22 * s); // the Thames
     g.fillStyle = '#9a948a'; g.fillRect(X(-160), Z(-64), 520 * s, 1 * s);
     g.save(); g.font = `700 ${Math.max(9, s * 1.6)}px Inter, Arial`; g.fillStyle = 'rgba(255,255,255,0.75)'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -90,7 +100,7 @@ export class BigMap {
     const fs = Math.max(9, Math.min(14, s * 2.4));
     g.font = `800 ${fs}px Inter, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const p of PLACES) {
-      if (s < 3.2 && !['halls', 'lecture', 'library', 'su', 'degesh', 'bus', 'station', 'arena', 'club-afro', 'police', 'tower', 'freshmart'].includes(p.id)) continue;
+      if (s < 3.2 && !['halls', 'lecture', 'library', 'su', 'degesh', 'bus', 'station', 'arena', 'club-afro', 'police', 'tower', 'freshmart', 'tube-ma', 'ma-store', 'ma-hotel'].includes(p.id)) continue;
       const label = (p.id === home.id ? '🏠 ' : '') + p.name;
       const tx = X(p.door[0]), ty = Z(p.z) ;
       const tw = g.measureText(label).width + 8;
@@ -127,9 +137,10 @@ export class BigMap {
     const d = Math.round(Math.hypot(me[0] - at[0], me[1] - at[1]));
     const q = this.o.quote(at);
     const walkMin = Math.max(1, Math.round(d / 5.2 / 60 * 2)); // rough real minutes on foot
+    const across = regionOf(me[0], me[1]) !== regionOf(at[0], at[1]);
     this.card.innerHTML = `<b>${isPlace ? esc(t.name) : 'Dropped pin'}</b><small>${isPlace ? esc(t.blurb) : 'Somewhere on the map'}</small>
-      <div class="bm-meta">${d} m away · about ${walkMin} min on foot</div>
-      <div class="bm-acts"><button data-a="walk">🚶 Go</button><button data-a="pin">📍 GPS</button>${d > 40 ? `<button data-a="cab" class="gold">🚕 Cab ${q.price}</button>` : ''}</div>`;
+      <div class="bm-meta">${across ? 'Across London: take the Tube (Central line) from any station' : `${d} m away · about ${walkMin} min on foot`}</div>
+      <div class="bm-acts">${across ? '<button data-a="tube">🚇 Nearest Tube</button>' : '<button data-a="walk">🚶 Go</button><button data-a="pin">📍 GPS</button>'}${d > 40 ? `<button data-a="cab" class="gold">🚕 Cab ${q.price}</button>` : ''}</div>`;
     this.card.classList.remove('hidden');
     this.card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
       const a = b.dataset.a;
@@ -137,6 +148,7 @@ export class BigMap {
       if (a === 'walk') this.o.onWalk(t);
       if (a === 'pin') this.o.onWaypoint(t);
       if (a === 'cab') this.o.onCab(t);
+      if (a === 'tube') this.o.onTube?.();
     });
     this.draw();
   }

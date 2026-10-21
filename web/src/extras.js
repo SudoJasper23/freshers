@@ -288,7 +288,9 @@ const Extras = {
 
   // ---------- cabs ----------
   cabQuote(from, to) {
-    const d = Math.hypot(from[0] - to[0], from[1] - to[1]) * 1.3;
+    const across = (from[1] > 80) !== (to[1] > 80); // Ealing <-> central London is a proper ride
+    const d = Math.hypot(from[0] - to[0], from[1] - to[1]) * 1.3 + (across ? 9000 : 0);
+    if (across) return { metres: Math.round(d), price: 3800, hours: 0.75 };
     return { metres: Math.round(d), price: Math.min(5000, Math.round((CAB.base + d * CAB.perMetre) / 10) * 10), hours: 0.15 + d / CAB.speed };
   },
   takeCab(q, name) {

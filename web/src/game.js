@@ -17,6 +17,7 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 export const fmt = pence => (pence < 0 ? '-' : '') + '£' + (Math.abs(pence) / 100).toFixed(2);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = a => a[Math.floor(Math.random() * a.length)];
+import { uniById, STATEMENTS } from './admissions.js';
 const SAVE_VERSION = 5;
 export const THREADS = {
   mum: { name: 'Mum ❤️', icon: '👩🏾' },
@@ -46,6 +47,7 @@ export class Game {
     this.state = {
       v: 1, name: profile.name, look: profile.look,
       outfit: 'royal', owned: ['royal'], course: profile.course || 'general', country: profile.country || 'uk',
+      school: profile.uni || 'ebu', studentNo: profile.studentNo || null, degree: profile.degree || null,
       day: 1, hour: 8, money: START_BALANCE,
       stats: { grades: 55, energy: 90, rep: 10, stress: 15 }, heat: 0,
       housing: 0, businesses: [],
@@ -61,7 +63,9 @@ export class Game {
     this.message('mum', 'Mum', this.country?.hello || 'Have you settled in? Text me back when you see this ❤️');
     this.message('flat', 'Priya', 'Welcome to the house! Kitchen rota is on the fridge 🙃');
     this.seedFeed();
-    this.message('uni', 'Uni Portal', 'Welcome to term 1. Your timetable, coursework and exams are in the Uni app. Exams are in week 4.');
+    this.message('uni', 'Uni Portal', `Welcome to ${uniById(this.state.school).name}${this.state.degree ? `, ${this.state.degree}` : ''}. You're enrolled for term 1. Your timetable, coursework and exams are in the Uni app. Exams are in week 4.`);
+    const ps = STATEMENTS.find(x => x.id === profile.ps);
+    if (ps) for (const [k, v] of Object.entries(ps.bonus)) this.state.stats[k] = Math.max(0, Math.min(100, (this.state.stats[k] ?? 0) + v));
     this.quietMsgs = false;
     this.snapshotDay();
     this.save(true);

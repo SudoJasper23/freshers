@@ -4,8 +4,19 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0b1230" />
-  <title>Freshers</title>
-  <meta name="description" content="Freshers: your first year at uni. A free browser life game by DEGESH." />
+  <title>Freshers · Uni life in London</title>
+  <meta name="description" content="Freshers: uni life in London, free in your browser. Apply to uni, ride the Tube, go out, work and pass your exams. A DEGESH game." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Freshers" />
+  <meta property="og:title" content="Freshers: uni life in London, free in your browser" />
+  <meta property="og:description" content="Apply to uni, move into a student house, ride the Tube, go out in London, work shifts and pass your exams, with real students online. A DEGESH game." />
+  <meta property="og:url" content="https://freshers-three.vercel.app/" />
+  <meta property="og:image" content="https://freshers-three.vercel.app/og.png" />
+  <meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Freshers: uni life in London, free in your browser" />
+  <meta name="twitter:image" content="https://freshers-three.vercel.app/og.png" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -94,6 +105,7 @@
     .pos { color: var(--green); } .negc { color: var(--red); }
 
     #title { background: radial-gradient(1200px 600px at 50% 0%, #2a3a9a 0%, #0b1230 60%); }
+    .authsheet { overflow-x: hidden; } .authsheet .logo { font-size: clamp(40px, 9vw, 76px) !important; }
     #title .logo { font-family: 'Archivo Black', sans-serif; font-size: clamp(48px, 11vw, 92px); line-height: 0.9; letter-spacing: 2px; text-align: center; }
     #title .by { text-align: center; color: var(--gold); font-weight: 800; letter-spacing: 3px; font-size: 12px; margin: 8px 0 18px; }
     #title p { color: var(--muted); text-align: center; line-height: 1.5; }
@@ -308,6 +320,12 @@
     #bigmap .bm-card b { font-size: 17px; } #bigmap .bm-card small { color: var(--muted); } #bigmap .bm-meta { font-size: 13px; color: var(--gold); font-weight: 700; }
     #bigmap .bm-acts { display: flex; gap: 8px; margin-top: 8px; } #bigmap .bm-acts button { flex: 1; padding: 11px 6px; border-radius: 12px; font-weight: 900; background: var(--blue); }
     #bigmap .bm-acts button.gold { background: var(--gold); color: #1a1300; }
+    #dip { position: fixed; inset: 0; z-index: 44; background: #05060a; opacity: 0; pointer-events: none; transition: opacity .28s; display: grid; place-items: center; }
+    #dip.on { opacity: 1; pointer-events: auto; } #dip b { color: #fff; font-size: 34px; opacity: 0; } body.asleep #dip b { opacity: 1; }
+    body.lounging #tut { display: none !important; }
+    @media (max-width: 420px) { #standBtn .nextstop { display: none; } }
+    #standBtn .nextstop { align-self: center; padding: 0 10px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+    #standBtn button.dim { opacity: .55; } #standBtn button.gold { background: var(--gold); color: #1a1300; }
     #fade { position: fixed; inset: 0; z-index: 45; background: #05060a; display: grid; place-items: center; color: #fff; animation: fadein .35s; }
     #fade div { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 54px; } #fade b { font-size: 20px; } #fade small { font-size: 14px; color: var(--muted); }
     @keyframes fadein { from { opacity: 0; } }
@@ -362,6 +380,69 @@
     .ph-event { margin: -12px auto 16px; width: fit-content; padding: 6px 12px; border-radius: 999px; background: rgba(255,207,61,.15); border: 1px solid rgba(255,207,61,.4); font-size: 12px; }
     .reallink { display: block; text-align: center; margin-top: 12px; padding: 10px; border-radius: 12px; background: #121214; color: var(--gold); font-weight: 800; text-decoration: none; border: 1px solid rgba(255,207,61,.4); }
 
+
+    /* ---------- front page ---------- */
+    #title.landing, .screen.landing { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, 440px); align-items: center; gap: 5vw; padding: 5vh 6vw;
+      background: linear-gradient(90deg, rgba(5,9,26,.95) 0%, rgba(5,9,26,.78) 45%, rgba(5,9,26,.3) 100%) !important; overflow: auto; }
+    #title.landing .hero { max-width: 640px; }
+    #title.landing .hero .logo { text-align: left; }
+    #title.landing .hero .logo { font-family: 'Archivo Black', sans-serif; font-size: clamp(52px, 6.3vw, 100px); line-height: .9; letter-spacing: 1px; background: linear-gradient(180deg, #fff 30%, #c9d3ff); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+    #title.landing .hero .tag { font-size: clamp(22px, 2.8vw, 40px); font-weight: 900; line-height: 1.08; margin: 16px 0 12px; }
+    #title.landing .hero .tag em { color: var(--gold); font-style: normal; }
+    #title.landing .hero .pitch { color: #c9d0ea; font-size: 16px; line-height: 1.55; margin: 0; max-width: 560px; text-align: left; }
+    #title.landing .hero .feats { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 16px; }
+    #title.landing .hero .feats span { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); padding: 8px 12px; border-radius: 999px; font-weight: 800; font-size: 13px; backdrop-filter: blur(4px); }
+    #title.landing .hero .proof { color: var(--gold); font-weight: 900; display: flex; align-items: center; gap: 8px; }
+    #title.landing .hero .proof .dot { width: 9px; height: 9px; border-radius: 50%; background: #39d98a; box-shadow: 0 0 0 0 rgba(57,217,138,.6); animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(57,217,138,.6); } 100% { box-shadow: 0 0 0 10px rgba(57,217,138,0); } }
+    #title.landing .hero .lfoot { margin-top: 22px; color: var(--muted); font-size: 12px; } .landing .hero .lfoot a { color: var(--gold); }
+    #title.landing .hero .lfoot button { background: none; border: 0; color: #fff; font-weight: 800; cursor: pointer; padding: 0; font-size: 12px; }
+    #title.landing > .sheet { margin: 0; max-height: 92vh; overflow: auto; background: rgba(13,19,48,.92) !important; border: 1px solid rgba(255,255,255,.12) !important; box-shadow: 0 30px 80px rgba(0,0,0,.5) !important; backdrop-filter: blur(10px); }
+    #title.landing > .sheet .logo, .landing > .sheet .by { display: none; }
+    @media (max-width: 860px) {
+      #title.landing, .screen.landing { grid-template-columns: 1fr; padding: 18px 16px 24px; align-content: start; gap: 14px; background: linear-gradient(180deg, rgba(5,9,26,.55) 0%, rgba(5,9,26,.92) 40%) !important; }
+      #title.landing .hero .logo { font-size: 58px; } .landing .hero .tag { font-size: 21px; margin: 8px 0 6px; }
+      #title.landing .hero .pitch { font-size: 14px; } .landing .hero .feats { margin: 12px 0 8px; } .landing .hero .feats span { font-size: 12px; padding: 6px 10px; }
+      #title.landing .hero .feats span:nth-child(n+5), .landing .hero .lfoot { display: none; }
+      #title.landing > .sheet { max-height: none; }
+    }
+    /* ---------- Freshers Apply ---------- */
+    .screen.apwrap { background: linear-gradient(90deg, rgba(5,9,26,.9) 0%, rgba(5,9,26,.55) 60%, rgba(5,9,26,.25)); place-items: center start; padding-left: 5vw; overflow-y: auto; }
+    .sheet.apply { width: min(620px, 100%); max-height: 92vh; overflow: auto; background: rgba(13,19,48,.95); }
+    .apply .ap-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; letter-spacing: 2px; color: var(--gold); margin-bottom: 10px; }
+    .apply .ap-top span { background: rgba(255,207,61,.15); padding: 3px 8px; border-radius: 6px; letter-spacing: 1px; }
+    .apply .ap-steps { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .apply .ap-steps i { font-style: normal; font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--muted); }
+    .apply .ap-steps i.on { background: var(--gold); color: #1a1300; } .apply .ap-steps i.done { background: rgba(57,217,138,.18); color: #39d98a; }
+    .apply .small { font-size: 12px; margin: 6px 0 0; }
+    .apply .chip small { opacity: .65; font-weight: 700; margin-left: 4px; }
+    .apply .opt.sel { border-color: var(--gold); background: rgba(255,207,61,.08); }
+    .apply .unis { display: grid; gap: 8px; margin-top: 6px; }
+    .apply .uni { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px; border-radius: 14px; border: 2px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #fff; cursor: pointer; }
+    .apply .uni.on { border-color: var(--gold); background: linear-gradient(135deg, color-mix(in srgb, var(--uc) 35%, transparent), rgba(255,255,255,.03)); }
+    .apply .crest { flex: none; width: 46px; height: 54px; border-radius: 8px 8px 22px 22px; display: grid; place-items: center; font-weight: 900; font-size: 12px; letter-spacing: 1px; color: #fff; background: linear-gradient(160deg, var(--uc, #2747ff), var(--uc2, #0b1a6b)); border: 2px solid rgba(255,255,255,.6); }
+    .apply .ut { display: flex; flex-direction: column; gap: 3px; } .apply .ut b { font-size: 15px; } .apply .ut small { color: var(--muted); font-size: 12px; } .apply .ut .vibe { color: #c9d0ea; }
+    .apply .ut .req.ok { color: #39d98a; font-weight: 800; } .apply .ut .req.low { color: #ffb15c; font-weight: 800; }
+    .apply .ap-wait { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 40px 0; text-align: center; }
+    .apply .spin { width: 42px; height: 42px; border-radius: 50%; border: 4px solid rgba(255,255,255,.15); border-top-color: var(--gold); animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .apply .letter { background: #fbf8f1; color: #1d1d1f; border-radius: 12px; padding: 18px 20px; margin: 4px 0 14px; border-top: 6px solid var(--uc); font-size: 14px; line-height: 1.5; box-shadow: 0 10px 30px rgba(0,0,0,.35); animation: rise .5s ease; }
+    @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+    .apply .letter .lh { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; } .apply .letter .lh small { display: block; color: #666; font-size: 12px; }
+    .apply .letter .crest { --uc2: #111; }
+    .apply .letter .dtype { display: inline-block; background: #e9f9ef; color: #146c3b; font-weight: 900; padding: 4px 10px; border-radius: 6px; margin: 4px 0; }
+    .apply .letter .sig { font-family: 'Brush Script MT', cursive; font-size: 18px; color: #333; margin-top: 12px; }
+    .apply .opt small { display: block; margin-top: 2px; }
+    .idcard .crestmini { position: absolute; left: 14px; bottom: 12px; font-weight: 900; font-size: 11px; letter-spacing: 1px; padding: 4px 8px; border-radius: 6px 6px 12px 12px; border: 2px solid rgba(255,255,255,.7); }
+    .idcard .yr { position: absolute; left: 70px; bottom: 16px; font-size: 11px; opacity: .8; font-weight: 700; }
+    .apply .opt .tick { font-weight: 900; color: var(--gold); }
+    .apply details.about { margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); }
+    .apply details.about summary { cursor: pointer; font-weight: 800; color: var(--muted); }
+    .apply .chk { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
+    .apply button.primary:disabled { opacity: .5; cursor: not-allowed; }
+    .idcard.big { width: 360px; animation: rise .5s ease; }
+    @media (max-width: 700px) { .screen.apwrap { place-items: start center; padding: 10px; background: rgba(5,9,26,.85); } .sheet.apply { max-height: none; } }
+    .opt .price { font-weight: 900; color: var(--gold); white-space: nowrap; }
     #title .acct { margin-top: 14px; text-align: center; font-size: 13px; color: var(--muted); cursor: pointer; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.05); }
     #title .acct u { color: var(--gold); }
     input.name[type=email], input.name[type=password] { font-size: 16px; }
@@ -432,8 +513,8 @@
       .screen { padding: 8px; }
     }
   </style>
-  <script type="module" crossorigin src="./assets/main-CmpKhCHq.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/cloud-ZsQxFVAO.js">
+  <script type="module" crossorigin src="./assets/main-4wqz24Pl.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/cloud-D7lT0mbN.js">
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -490,6 +571,7 @@
     <div class="bm-card hidden"></div>
   </div>
   <div id="fade" class="hidden"></div>
+  <div id="dip"><b>Zzz…</b></div>
   <script>
     // Catch anything that breaks, show it on screen, and keep it so the game can report it.
     window.__errs = [];

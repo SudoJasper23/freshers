@@ -11,8 +11,14 @@ export const ROADS = [ // [x, z, w, d]
   [120.5, 0, 131, 8],   // main road (joins the campus avenue) all the way to Arena Road
   [124, -34, 124, 8], [124, 34, 124, 8],
   [66, 0, 8, 76], [94, 0, 8, 76], [120, 0, 8, 76], [150, 0, 8, 76], [182, 0, 8, 76],
+  // Marble Arch (across London, reached by Tube): Oxford Street / Bayswater Road, Park Lane / Edgware Road...
+  [123, 120, 126, 8], [118, 138, 8, 84], [150, 138, 8, 84], [182, 138, 8, 84], [152, 100, 68, 8], [152, 160, 68, 8],
 ];
-export const JUNCTIONS = [[66, 0], [94, 0], [120, 0], [150, 0], [182, 0], [66, -34], [94, -34], [120, -34], [150, -34], [182, -34], [66, 34], [94, 34], [120, 34], [150, 34], [182, 34]];
+/** The Marble Arch district: a separate walkable area (you can't walk there from Ealing). */
+export const MA = { x0: 58, x1: 188, z0: 96, z1: 180 };
+export const regionOf = (x, z) => (z > 80 ? 'ma' : 'west');
+export const JUNCTIONS = [[66, 0], [94, 0], [120, 0], [150, 0], [182, 0], [66, -34], [94, -34], [120, -34], [150, -34], [182, -34], [66, 34], [94, 34], [120, 34], [150, 34], [182, 34],
+  [118, 120], [150, 120], [182, 120], [118, 100], [150, 100], [182, 100], [118, 160], [150, 160], [182, 160]];
 const LOOPS = [
   [[66, -34], [120, -34], [120, 34], [66, 34]],
   [[66, 34], [120, 34], [120, -34], [66, -34]],
@@ -22,6 +28,12 @@ const LOOPS = [
   [[120, -34], [182, -34], [182, 34], [120, 34]],
   [[150, 34], [150, -34], [182, -34], [182, 34]],
   [[120, 0], [182, 0], [182, 34], [120, 34]],
+  // Marble Arch
+  [[118, 100], [182, 100], [182, 160], [118, 160]],
+  [[118, 160], [182, 160], [182, 100], [118, 100]],
+  [[118, 120], [182, 120], [182, 160], [150, 160], [150, 100], [118, 100]],
+  [[150, 120], [150, 160], [118, 160], [118, 120]],
+  [[182, 120], [118, 120], [118, 160], [182, 160]],
 ];
 const CAR_COLOURS = ['#e5484d', '#2747ff', '#f2f2f2', '#121214', '#39d98a', '#ffcf3d', '#8f949c', '#7a3d17'];
 
@@ -117,6 +129,11 @@ export function buildCity(scene, world) {
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), new THREE.MeshLambertMaterial({ color: '#fff3c4', emissive: '#ffd27a', emissiveIntensity: 0 }));
     bulb.position.set(x, 4.1, s * 5.2); g.add(bulb); world.lamps.push(bulb);
   }
+  for (let x = 64; x <= 184; x += 12) for (const s of [-1, 1]) {
+    box(0.12, 4, 0.12, '#2b2f36', x, 0, 120 + s * 5.2);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), new THREE.MeshLambertMaterial({ color: '#fff3c4', emissive: '#ffd27a', emissiveIntensity: 0 }));
+    bulb.position.set(x, 4.1, 120 + s * 5.2); g.add(bulb); world.lamps.push(bulb);
+  }
   // (the Tube stations are PLACES: Shepherd's Bush and White City)
 
   // ---------- traffic ----------
@@ -133,12 +150,18 @@ export function buildCity(scene, world) {
   addCar(2, 1); addCar(3, 2); addCar(4, 0); addCar(4, 2);
   addCar(5, 0); addCar(5, 2); addCar(6, 1); addCar(7, 0); addCar(7, 3);
   addCar(0, 2, true);
+  for (let i = 0; i < 3; i++) { addCar(8, i); addCar(9, i + 1); }
+  addCar(10, 0); addCar(10, 3); addCar(11, 1); addCar(12, 0); addCar(12, 2);
+  addCar(10, 1, true); addCar(12, 1, true);
 
   // ---------- pedestrians ----------
   const peds = [], pedHits = [];
-  const PED_LOOPS = [[[124, 6], [186, 6]], [[186, -6], [124, -6]], [[60, 6], [124, 6]], [[124, -6], [60, -6]], [[71, 6.5], [71, 29]], [[89, 29], [89, 6.5]], [[99, -6.5], [99, -29]], [[115, -29], [115, -6.5]], [[60, 40], [124, 40]], [[124, -40], [60, -40]]];
+  const PED_LOOPS = [[[124, 6], [186, 6]], [[186, -6], [124, -6]], [[60, 6], [124, 6]], [[124, -6], [60, -6]], [[71, 6.5], [71, 29]], [[89, 29], [89, 6.5]], [[99, -6.5], [99, -29]], [[115, -29], [115, -6.5]], [[60, 40], [124, 40]], [[124, -40], [60, -40]],
+    // Marble Arch: Oxford Street shoppers, Park Lane, the park paths
+    [[123, 114.5], [186, 114.5]], [[186, 125.5], [123, 125.5]], [[123, 125.5], [123, 178]], [[155.5, 104], [155.5, 156]], [[64, 114.5], [112, 114.5]],
+    [[70, 140], [108, 140]], [[90, 128], [90, 174]], [[124, 155.5], [176, 155.5]], [[96, 104], [112, 104]], [[186, 104.5], [124, 104.5]]];
   const HOOD = ['#d93636', '#262626', '#34995a', '#f2bf33', '#8c59bf', '#e6e6e6', '#f2802a', '#4cb3d9', '#1f2a44'];
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 34; i++) {
     const route = PED_LOOPS[i % PED_LOOPS.length];
     const c = makeCharacter({ skin: SKIN_TONES[Math.floor(rng() * SKIN_TONES.length)], hair: HAIR_COLOURS[Math.floor(rng() * 4)], hairStyle: Math.floor(rng() * 6), suit: HOOD[i % HOOD.length], piping: '#f0f0f0', top: rng() < 0.5 ? 'hoodie' : 'track', trousers: '#26304a' });
     g.add(c);

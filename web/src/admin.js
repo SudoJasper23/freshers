@@ -36,7 +36,7 @@ function show(user) {
   $('app').classList.toggle('hidden', !user);
   $('out').classList.toggle('hidden', !user);
   $('who').textContent = user ? user.email : '';
-  if (user) { loadDrops(); loadLive(); loadAds(); }
+  if (user) { loadDrops(); loadLive(); loadAds(); loadPlayers(); loadStore(); }
 }
 $('signin').onclick = async () => {
   const { error } = await c.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pw').value });
@@ -49,7 +49,7 @@ $('signup').onclick = async () => {
 $('out').onclick = () => c.auth.signOut();
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
-  for (const t of ['drops', 'live', 'ads']) $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab);
+  for (const t of ['drops', 'live', 'ads', 'players', 'store']) $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab);
 });
 const preview = (input, img) => input.addEventListener('change', () => { const f = input.files[0]; img.classList.toggle('hidden', !f); if (f) img.src = URL.createObjectURL(f); });
 preview($('dImage'), $('dPreview'));
@@ -124,8 +124,22 @@ async function loadAds() {
   if (error) { $('aList').innerHTML = `<p class="note">Couldn't load ads: ${esc(error.message)}</p>`; return; }
   $('aList').innerHTML = data.length ? data.map(a => `<div class="item">${a.image_url ? `<img src="${esc(a.image_url)}" alt="" style="width:120px;flex-basis:120px;height:60px">` : `<div class="sw" style="background:${esc(a.colour)};width:120px;flex-basis:120px;height:60px"></div>`}
       <div class="tx"><b>${esc(a.brand)}: ${esc(a.headline)}</b><small>${a.link_url ? esc(a.link_url) : 'No link'}${a.ends_at ? ' · until ' + new Date(a.ends_at).toLocaleDateString('en-GB') : ''}</small></div>
-      <span class="pill ${a.active ? '' : 'off'}">${a.active ? 'Running' : 'Paused'}</span>
-      <button data-edit="${a.id}">Edit</button><button data-toggle="${a.id}" data-on="${a.active}">${a.active ? 'Pause' : 'Run'}</button><button class="danger" data-del="${a.id}">Delete</button></div>`).join('') : '<p class="note">No ads yet.</p>';
+      ${a.owner ? `<span class="pill ${a.status === 'in_review' ? 'soon' : a.status === 'live' ? '' : 'off'}">${{ awaiting_payment: 'Unpaid', in_review: '💷 Paid · needs review', live: 'Live (paid)', rejected: 'Rejected', ended: 'Ended' }[a.status] || a.status}</span>` : `<span class="pill ${a.active ? '' : 'off'}">${a.active ? 'Running' : 'Paused'}</span>`}
+      ${a.status === 'in_review' ? `<button class="gold" data-approve="${a.id}">Approve & start</button><button class="danger" data-reject="${a.id}">Reject</button>` : ''}
+      <button data-edit="${a.id}">Edit</button>${a.status === 'live' || !a.owner ? `<button data-toggle="${a.id}" data-on="${a.active}">${a.active ? 'Pause' : 'Run'}</button>` : ''}<button class="danger" data-del="${a.id}">Delete</button></div>`).join('') : '<p class="note">No ads yet.</p>';
+  $('aList').querySelectorAll('[data-approve]').forEach(b => b.onclick = async () => {
+    const a = data.find(x => x.id === b.dataset.approve);
+    const { data: p } = await c.from('store_products').select('days').eq('id', a.package).maybeSingle();
+    const now = new Date(), end = new Date(now.getTime() + (p?.days || 7) * 86400000);
+    const { error } = await c.from('game_ads').update({ status: 'live', active: true, starts_at: now.toISOString(), ends_at: end.toISOString(), review_note: null }).eq('id', a.id);
+    say(error ? error.message : `Approved. ${a.brand}'s ad runs until ${end.toLocaleDateString('en-GB')}.`, !error); loadAds();
+  });
+  $('aList').querySelectorAll('[data-reject]').forEach(b => b.onclick = async () => {
+    const note = prompt('Why is this ad not approved? (the brand sees this). Remember to refund them in Stripe.', 'Doesn\'t meet our ad rules');
+    if (note === null) return;
+    await c.from('game_ads').update({ status: 'rejected', active: false, review_note: note.slice(0, 120) }).eq('id', b.dataset.reject);
+    say('Rejected. Refund the payment in your Stripe dashboard.'); loadAds();
+  });
   $('aList').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => fillAd(data.find(x => x.id === b.dataset.edit)));
   $('aList').querySelectorAll('[data-toggle]').forEach(b => b.onclick = async () => { await c.from('game_ads').update({ active: b.dataset.on !== 'true' }).eq('id', b.dataset.toggle); loadAds(); });
   $('aList').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Delete this ad?')) return; await c.from('game_ads').delete().eq('id', b.dataset.del); loadAds(); });
@@ -158,3 +172,50 @@ $('aSave').onclick = async () => {
 };
 
 init();
+
+// ---------- players: what people applied for ----------
+const UNI_NAMES = { ebu: 'Ealing Broadway University', royalhyde: 'Royal Hyde University', thameside: 'Thameside University London', shoreditch: 'Shoreditch Institute of Technology', westway: 'University of the Westway' };
+let playerRows = [];
+async function loadPlayers() {
+  const { data, error } = await c.from('player_info').select('*').order('updated_at', { ascending: false }).limit(5000);
+  if (error) { $('pStats').innerHTML = `<p class="note">Couldn't load players: ${esc(error.message)}</p>`; return; }
+  playerRows = data || [];
+  const count = key => { const m = {}; for (const r of playerRows) { const k = (key(r) || '').trim() || '(not given)'; m[k] = (m[k] || 0) + 1; } return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const table = (title, rows) => `<h4>${title}</h4><table class="tbl">${rows.slice(0, 15).map(([k, n]) => `<tr><td>${esc(k)}</td><td style="text-align:right"><b>${n}</b></td><td style="width:45%"><div style="height:8px;border-radius:4px;background:#ffcf3d;width:${Math.round(n / Math.max(1, playerRows.length) * 100)}%"></div></td></tr>`).join('')}</table>`;
+  $('pStats').innerHTML = `<p><b>${playerRows.length}</b> players enrolled · <b>${playerRows.filter(r => r.updates_ok).length}</b> want updates</p>
+    <div class="grid">${[
+      table('In-game uni', count(r => UNI_NAMES[r.uni] || r.uni)),
+      table('Course', count(r => r.course)),
+      table('Real uni (optional)', count(r => r.real_uni)),
+      table('Stage (optional)', count(r => r.stage)),
+      table('From', count(r => r.country)),
+      table('Admissions result', count(r => r.decision)),
+    ].map(t => `<div>${t}</div>`).join('')}</div>`;
+}
+$('pLoad')?.addEventListener('click', loadPlayers);
+$('pCsv')?.addEventListener('click', () => {
+  const cols = ['username', 'uni', 'course', 'country', 'grades', 'decision', 'stage', 'real_uni', 'updates_ok', 'updated_at'];
+  const csv = [cols.join(','), ...playerRows.map(r => cols.map(k => `"${String(r[k] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'freshers-players.csv'; a.click();
+});
+
+// ---------- store products, prices and Stripe Payment Links ----------
+async function loadStore() {
+  const { data, error } = await c.from('store_products').select('*').order('sort');
+  if (error) { $('sList').innerHTML = `<p class="note">Run supabase_v37.sql first (${esc(error.message)})</p>`; return; }
+  $('sList').innerHTML = data.map(p => `<div class="item" style="flex-wrap:wrap">
+      <div class="tx" style="min-width:220px"><b>${p.kind === 'ad' ? '📢' : '🛍️'} ${esc(p.name)}</b><small>${esc(p.blurb || '')}</small></div>
+      <label style="width:110px">Price £ <input data-price="${esc(p.id)}" type="number" min="0.3" step="0.01" value="${(p.price_pence / 100).toFixed(2)}" /></label>
+      <label style="flex:1;min-width:240px">Stripe Payment Link <input data-link="${esc(p.id)}" type="url" placeholder="https://buy.stripe.com/..." value="${esc(p.payment_link || '')}" /></label>
+      <label style="width:90px">On sale <select data-active="${esc(p.id)}"><option value="true" ${p.active ? 'selected' : ''}>Yes</option><option value="false" ${p.active ? '' : 'selected'}>No</option></select></label>
+      <button class="gold" data-save="${esc(p.id)}">Save</button></div>`).join('');
+  $('sList').querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.save, q = sel => $('sList').querySelector(`[${sel}="${id}"]`);
+    const link = q('data-link').value.trim();
+    if (link && !/^https:\/\/(buy|checkout)\.stripe\.com\//.test(link)) return say('Paste a Stripe Payment Link (https://buy.stripe.com/...).', false);
+    const { error } = await c.from('store_products').update({ price_pence: Math.round(Number(q('data-price').value) * 100), payment_link: link || null, active: q('data-active').value === 'true' }).eq('id', id);
+    say(error ? error.message : 'Saved. Make sure the Stripe link charges the same price.', !error);
+  });
+  const pays = await c.from('purchases').select('*').order('created_at', { ascending: false }).limit(30);
+  $('payList').innerHTML = (pays.data || []).map(r => `<div class="item"><div class="tx"><b>£${((r.amount_pence || 0) / 100).toFixed(2)} · ${esc(r.product_id)}</b><small>${esc(r.email || '')} · ${new Date(r.created_at).toLocaleString('en-GB')}${r.kind === 'item' ? (r.claimed ? ' · delivered in game' : ' · waiting for the player to open the game') : ''}</small></div><span class="pill ${r.status === 'paid' ? '' : 'bad'}">${esc(r.status)}</span></div>`).join('') || '<p class="note">No payments yet.</p>';
+}

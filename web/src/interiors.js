@@ -305,8 +305,10 @@ const BUILD = {
           r.box(10, 0.45, 0.45, '#5c4430', cx, zr + 0.8);
           for (let k = 0; k < 8; k++) {
             const x = cx - 4.4 + k * 1.25;
-            if (zr === -1 && side === -1 && k === 7) { r.seats.push([x, zr + 0.8]); continue; } // your seat by the aisle
+            const lseat = { x, z: zr + 0.85, face: Math.PI, kind: 'chair', lecture: true, w: 1.1, d: 0.9, label: 'a seat in Lecture Theatre 1', from: [side < 0 ? -0.6 : 0.6, zr + 1.6] };
+            if (zr === -1 && side === -1 && k === 7) { r.seats.push([x, zr + 0.8]); r.seat(lseat); continue; } // your seat by the aisle
             if (r.rng?.() < 0.45 || (!r.rng && k % 2)) r.npc(x, zr + 0.85, { sit: true, face: Math.PI });
+            else r.seat(lseat); // an empty seat: tap it to sit down (and start the lecture if it's on)
           }
         }
       }

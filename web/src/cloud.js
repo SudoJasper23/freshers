@@ -38,7 +38,8 @@ export class Cloud {
     const { data } = await c.auth.getSession();
     this.user = data?.session?.user || null;
     if (this.user) await this.loadProfile();
-    c.auth.onAuthStateChange((_e, session) => { this.user = session?.user || null; this.emit(); });
+    c.auth.onAuthStateChange((e, session) => { this.user = session?.user || null; if (e === 'PASSWORD_RECOVERY') { this.recovery = true; this.onRecovery?.(); } this.emit(); });
+    if (/type=recovery/.test(location.hash)) this.recovery = true;
     this.emit();
   }
 
@@ -72,30 +73,105 @@ export class Cloud {
     this.username = u; this.emit();
     return { ok: true };
   }
-  async signUpUsername(u, password) {
+  /** New account: real email + password, plus a unique username (used to sign in later). */
+  async signUpEmail(email, u, password) {
     const c = await client();
     if (!c) return { error: 'Online features are not available right now.' };
+    email = String(email || '').trim().toLowerCase();
     u = String(u || '').toLowerCase().trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: 'Enter a valid email address.' };
     if (!Cloud.validUsername(u)) return { error: 'Usernames are 3-16 letters, numbers or _ (no spaces).' };
     if (String(password).length < 6) return { error: 'Password needs at least 6 characters.' };
     const taken = await this.usernameCheck(u);
     if (taken) return { error: taken };
-    const { data, error } = await c.auth.signUp({ email: Cloud.usernameEmail(u), password });
+    const { data, error } = await c.auth.signUp({ email, password });
     if (error) return { error: friendly(error.message) };
-    if (!data.session) return { error: 'Sign-up needs email confirmation turned off in Supabase.' };
+    if (!data.session) return { error: 'Check your email to confirm your account, then sign in.' };
     this.user = data.user;
     const r = await this.claimUsername(u);
     if (r.error) return r;
     this.log('sign_up');
     return { ok: true };
   }
+  /** Sign in with a username or an email. */
   async signInAny(id, password) {
+    const c = await client();
+    if (!c) return { error: 'Online features are not available right now.' };
     id = String(id || '').trim();
-    const email = id.includes('@') ? id : Cloud.usernameEmail(id);
+    let email = id.includes('@') ? id : null;
+    if (!email) {
+      try {
+        const { data, error } = await c.rpc('login_email', { uname: id.toLowerCase(), pw: password });
+        if (error && /fetch|network/i.test(error.message)) return { error: 'Network error: failed to fetch' };
+        email = data || Cloud.usernameEmail(id); // older username-only accounts
+      } catch (e) { return { error: 'Network error: ' + (e?.message || 'failed to fetch') }; }
+    }
     const r = await this.signIn(email, password);
-    if (r.error) return { error: /wrong email/i.test(r.error) ? 'Wrong username or password.' : r.error };
+    if (r.error) return { error: /wrong email/i.test(r.error) ? 'Wrong username/email or password.' : r.error };
     await this.loadProfile();
     return { ok: true };
+  }
+  async setPassword(pw) {
+    const c = await client();
+    if (String(pw).length < 6) return { error: 'Password needs at least 6 characters.' };
+    const { error } = await c.auth.updateUser({ password: pw });
+    if (!error) this.recovery = false;
+    return error ? { error: friendly(error.message) } : { ok: true };
+  }
+  async resetPassword(email) {
+    const c = await client();
+    if (!c) return { error: 'Online features are not available right now.' };
+    const { error } = await c.auth.resetPasswordForEmail(String(email).trim(), { redirectTo: location.origin });
+    return error ? { error: friendly(error.message) } : { ok: true };
+  }
+
+  /** How many players have an account (shown on the front page). */
+  async playerCount() {
+    try {
+      const c = await client();
+      if (!c) return 0;
+      const { count, error } = await c.from('profiles').select('id', { count: 'exact', head: true });
+      return error ? 0 : count || 0;
+    } catch { return 0; }
+  }
+  /** Your application answers (uni, course, optional real-life info). Only the admin can read these. */
+  async saveInfo(info) {
+    try {
+      const c = await client();
+      if (!c || !this.user) return false;
+      const { error } = await c.from('player_info').upsert({ id: this.user.id, username: this.username, ...info, updated_at: new Date().toISOString() });
+      return !error;
+    } catch { return false; }
+  }
+
+  // ---------- real payments (Stripe Payment Links; confirmed by the stripe-webhook function) ----------
+  async storeProducts(kind) {
+    try {
+      const c = await client();
+      if (!c) return [];
+      const { data, error } = await c.from('store_products').select('*').eq('kind', kind).eq('active', true).order('sort');
+      return error ? [] : data || [];
+    } catch { return []; }
+  }
+  /** The Stripe checkout URL for a product, tagged so the webhook knows who/what it's for. */
+  static payUrl(product, target, email) {
+    if (!product?.payment_link || !/^https:\/\/(buy|checkout)\.stripe\.com\//.test(product.payment_link)) return null;
+    const u = new URL(product.payment_link);
+    u.searchParams.set('client_reference_id', `${product.kind}__${product.id}__${target}`);
+    if (email && !/@players\.freshers\.game$/.test(email)) u.searchParams.set('prefilled_email', email);
+    return u.toString();
+  }
+  /** Paid Store items the game hasn't handed out yet (each comes back once). */
+  async claimPurchases() {
+    try {
+      const c = await client();
+      if (!c || !this.user) return [];
+      const { data, error } = await c.rpc('claim_purchases');
+      if (error || !data?.length) return [];
+      const ids = [...new Set(data.map(r => r.product_id))];
+      const { data: prods } = await c.from('store_products').select('*').in('id', ids);
+      return data.map(r => ({ ...r, product: (prods || []).find(p => p.id === r.product_id) }));
+    } catch { return []; }
   }
 
   get email() { return this.user?.email || null; }

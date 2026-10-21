@@ -59,11 +59,34 @@ export class UI {
   }
   close() {
     this.screens.innerHTML = '';
+    this.attract = false; this.portrait = false;
     if (this.sheetOpen) { this.sheetOpen = false; this.hooks.onSheet?.(false); }
   }
   bind(root, sel, fn) { root.querySelectorAll(sel).forEach(el => el.addEventListener('click', () => fn(el.dataset.id, el))); }
 
   // ---------- launch ----------
+  /** The front page: the game's pitch on the left, sign-in / continue on the right, the live city behind. */
+  landing(w) {
+    w.classList.add('landing');
+    this.attract = true;
+    const hero = document.createElement('div');
+    hero.className = 'hero';
+    hero.innerHTML = `
+      <div class="logo">FRESHERS</div>
+      <div class="tag">Uni life in London.<br/><em>Free in your browser.</em></div>
+      <p class="pitch">Apply to uni, move into a student house, ride the 207, hit Peckham Social on a Friday, work shifts, pass your exams and build a business, with real students playing online.</p>
+      <div class="feats"><span>🎓 Apply to 5 London unis</span><span>🚇 Tube, buses and black cabs</span><span>🪩 Clubs and nights out</span><span>💷 Rent, loans and part-time jobs</span><span>🗳️ Run for SU President</span><span>🧢 DEGESH fits</span></div>
+      <div class="proof" id="lProof"><i class="dot"></i> Students are enrolling now</div>
+      <div class="lfoot">A DEGESH game · <a href="${DEGESH_URL}" target="_blank" rel="noopener">degeshfashions.com</a> · <button id="lShare">📣 Share Freshers</button> · ${VERSION}</div>`;
+    w.prepend(hero);
+    hero.querySelector('#lShare').onclick = () => {
+      const text = 'Freshers: uni life in London, free in your browser. Apply to uni, go out, work, pass your exams 🎓';
+      if (navigator.share) navigator.share({ title: 'Freshers', text, url: location.origin + '/' }).catch(() => {});
+      else { navigator.clipboard?.writeText(`${text} ${location.origin}/`); hero.querySelector('#lShare').textContent = 'Link copied ✓'; }
+    };
+    this.hooks.cloud?.playerCount?.().then(n => { const el = hero.querySelector('#lProof'); if (el && n > 0) el.innerHTML = `<i class="dot"></i> ${n.toLocaleString()} student${n === 1 ? '' : 's'} enrolled`; });
+  }
+
   showTitle({ hasSave, profile, onNew, onContinue, onEdit }) {
     const w = this.open(`
       <div class="logo">FRESHERS</div>
@@ -76,6 +99,7 @@ export class UI {
     `, { dismiss: false });
     w.querySelector('#tAcct').onclick = () => this.showAccount(() => location.reload());
     w.id = 'title';
+    this.landing(w);
     w.querySelector('.sheet').style.background = 'transparent';
     w.querySelector('.sheet').style.border = '0';
     w.querySelector('.sheet').style.boxShadow = 'none';
@@ -87,35 +111,36 @@ export class UI {
     const e = w.querySelector('#tEdit'); if (e) e.onclick = () => { this.close(); onEdit(); };
   }
 
-  showCreator(start, onDone) {
+  showCreator(start, onDone, opts = {}) {
     const look = { ...start.look };
     let course = start.course || 'general';
     let country = start.country || 'uk';
     let name = start.name || NAMES[Math.floor(Math.random() * NAMES.length)];
     const render = () => {
       const w = this.open(`
-        <h2>Create your fresher</h2>
-        <p class="sub">You start in a DEGESH Royal Blue tracksuit. More colourways at the DEGESH Pop-up.</p>
-        <label class="k">Name</label>
-        <div class="row"><input class="name" id="cName" maxlength="16" value="${esc(name)}" style="flex:1" /><button class="chip" id="cRand">Random</button></div>
+        <h2>${esc(opts.title || 'Create your fresher')}</h2>
+        <p class="sub">${opts.lookOnly ? 'This is what you look like in the game and on your student ID. You can change it later from the title screen.' : 'You start in a DEGESH Royal Blue tracksuit. More colourways at the DEGESH Pop-up.'}</p>
+        ${opts.lookOnly ? '' : `<label class="k">Name</label>
+        <div class="row"><input class="name" id="cName" maxlength="16" value="${esc(name)}" style="flex:1" /><button class="chip" id="cRand">Random</button></div>`}
         <label class="k">Skin tone</label>
         <div class="row">${SKIN_TONES.map((c, i) => `<button class="swatch ${look.skin === c ? 'on' : ''}" data-id="${i}" data-k="skin" style="background:${c}"></button>`).join('')}</div>
         <label class="k">Hair colour</label>
         <div class="row">${HAIR_COLOURS.map((c, i) => `<button class="swatch ${look.hair === c ? 'on' : ''}" data-id="${i}" data-k="hair" style="background:${c}"></button>`).join('')}</div>
         <label class="k">Hair style</label>
         <div class="row">${HAIR_STYLES.map((s, i) => `<button class="chip ${look.hairStyle === i ? 'on' : ''}" data-id="${i}" data-k="style">${s}</button>`).join('')}</div>
-        <label class="k">Your course</label>
+        ${opts.lookOnly ? '' : `<label class="k">Your course</label>
         <div class="row">${COURSES.map(c => `<button class="chip ${course === c.id ? 'on' : ''}" data-course="${c.id}">${c.icon} ${c.name}</button>`).join('')}</div>
         <label class="k">Where are you from?</label>
         <div class="row">${COUNTRIES.map(c => `<button class="chip ${country === c.id ? 'on' : ''}" data-country="${c.id}">${c.flag} ${c.id === 'uk' ? 'UK' : c.name}</button>`).join('')}</div>
-        <p class="sub" style="margin:4px 0 0">${country === 'uk' ? 'Home student: student loan every term.' : `International student from ${esc(COUNTRIES.find(c => c.id === country).name)}: you fly in to Heathrow, money comes from home every term, and you can work up to 20 hours a week in term time.`}</p>
-        <button class="primary" id="cGo">Looks good</button>
+        <p class="sub" style="margin:4px 0 0">${country === 'uk' ? 'Home student: student loan every term.' : `International student from ${esc(COUNTRIES.find(c => c.id === country).name)}: you fly in to Heathrow, money comes from home every term, and you can work up to 20 hours a week in term time.`}</p>`}
+        <button class="primary" id="cGo">${esc(opts.button || 'Looks good')}</button>
       `, { dismiss: false });
       w.style.placeItems = 'center start';
       w.style.background = 'rgba(5,9,26,0.25)';
+      this.portrait = true;
       const nameIn = w.querySelector('#cName');
-      nameIn.oninput = () => { name = nameIn.value; };
-      w.querySelector('#cRand').onclick = () => { name = NAMES[Math.floor(Math.random() * NAMES.length)]; render(); };
+      if (nameIn) nameIn.oninput = () => { name = nameIn.value; };
+      const rnd = w.querySelector('#cRand'); if (rnd) rnd.onclick = () => { name = NAMES[Math.floor(Math.random() * NAMES.length)]; render(); };
       this.bind(w, '[data-k]', (id, el) => {
         const i = Number(id);
         if (el.dataset.k === 'skin') look.skin = SKIN_TONES[i];
@@ -128,7 +153,7 @@ export class UI {
       w.querySelectorAll('[data-country]').forEach(b => b.onclick = () => { country = b.dataset.country; render(); });
       w.querySelector('#cGo').onclick = () => {
         this.close();
-        onDone({ name: (name || '').trim().slice(0, 16) || 'Fresher', look, course, country });
+        onDone({ ...start, name: (name || '').trim().slice(0, 16) || 'Fresher', look, course, country });
       };
     };
     this.hooks.previewLook(look);
@@ -272,6 +297,10 @@ export class UI {
         rows.push(opt('🗳️ SU & Course Rep elections', { soon: `Nominations open on day ${ELECTION.nomOpen} of term`, nominations: 'Nominations are open. Stand for a role!', campaign: `Campaigning. Voting on day ${ELECTION.voteDay}`, voting: 'Voting is open now!', results: 'Results are in' }[e.phase], '›', false, 'Elections'));
       } else if (id === 'Tube') {
         const fare = 280, first = !g.s.flags.oyster;
+        if (place.id === 'station' && this.hooks.trainEta) {
+          const t = this.hooks.trainEta();
+          rows.push(`<div class="ebar">🚇 Next Central line train: <b>${t.phase === 'platform' ? 'in the platform now' : t.phase === 'arriving' ? 'pulling in' : `${Math.max(1, Math.ceil((t.eta + 9) / 20))} min`}</b></div>`);
+        }
         for (const st of TUBE_STOPS.filter(x => x.id !== place.id)) rows.push(opt(`⊖ Central line to ${st.name}`, `${st.area} · ${first ? 'buy an Oyster card first (£5) · ' : ''}about 10 minutes`, fmt(fare + (first ? 500 : 0)), !g.canAfford(fare + (first ? 500 : 0)), 'Tube:' + st.id));
       } else if (id === 'Accessories') {
         rows.push(opt('Browse the jewellery and accessories', 'Shades, chains, watches, bags and headphones. You can see them on you', '💎 ›', false, 'Accessories'));
@@ -280,6 +309,8 @@ export class UI {
       } else if (id === 'PoliceDesk') {
         rows.push(opt('Speak to the front desk', g.s.fines ? `You owe ${fmt(g.s.fines)} in fines. Pay them here` : `Heat ${Math.round(g.s.heat)}. Say sorry and cool things down`, '👮🏾', false, 'PoliceDesk'));
       } else if (id === 'Town') {
+        const eta = this.hooks.busEta?.() ?? 99;
+        rows.push(opt("Ride the 207 bus (£1.75)", `To Shepherd's Bush and White City · ${eta === 0 ? 'boarding now' : eta <= 6 ? 'due now' : `next bus in ${Math.max(1, Math.ceil(eta / 20))} min`}`, '🚌', false, 'Ride207'));
         rows.push(opt('Catch the bus into town', 'Restaurant shifts, clubs, the cinema and the market', '🚌 ›', false, 'Town'));
       } else {
         const a = ACTIVITIES[id];
@@ -307,6 +338,7 @@ export class UI {
       if (id === 'BankAccount') return this.showBank(() => this.openPlace(place));
       if (id === 'Accessories') return this.showAccessories();
       if (id === 'Elections') return this.showElections();
+      if (id === 'Ride207') return this.hooks.ride207?.();
       if (id.startsWith('Tube:')) { this.close(); return this.hooks.tube?.(id.slice(5)); }
       if (id === 'none') return;
       if (id === 'Barber') return this.showBarber();
@@ -689,6 +721,8 @@ export class UI {
       ${opt(`Graphics: ${this.hooks.gfx() === 'low' ? 'Performance' : 'Quality'}`, 'Performance mode runs smoother on phones (no shadows). Reloads the game', '⚙️', false, 'gfx')}
       ${opt('Replay the tutorial', 'Walk through the basics again', '🧭', false, 'tutorial')}
       ${opt(this.hooks.cloud?.email ? 'Account & cloud save' : 'Cloud save: sign in', this.hooks.cloud?.email ? `Signed in as ${this.hooks.cloud.email}` : 'Keep your progress on every device', '☁️', false, 'account')}
+      ${opt('Freshers Store', 'Supporter Pack, in-game cash and exclusive DEGESH fits', '🛍️', false, 'store')}
+      ${opt('Advertise in Freshers', 'Put your brand on every billboard in the game', '📢', false, 'advertise')}
       ${opt('Save now', 'Also saves every time you sleep', '', false, 'save')}
       ${opt('Main menu', 'New game, change look', '', false, 'title')}
       <button class="ghost" id="xClose">Back to uni</button>`);
@@ -698,6 +732,8 @@ export class UI {
       if (id === 'music') { this.hooks.toggleMusic(); this.showMenu(); }
       if (id === 'gfx') { this.game.save(true); this.hooks.setGfx(this.hooks.gfx() === 'low' ? 'high' : 'low'); }
       if (id === 'tutorial') { this.close(); this.hooks.startTutorial(); }
+      if (id === 'store') this.showStore();
+      if (id === 'advertise') window.open('./ads.html', '_blank', 'noopener');
       if (id === 'account') this.showAccount(() => { if (this.game.state) this.game.save(true); location.reload(); });
       if (id === 'save') { this.game.save(); this.close(); }
       if (id === 'title') { this.game.save(true); location.reload(); }
@@ -764,21 +800,34 @@ export class UI {
   showAuthGate(onDone, mode = 'create') {
     const cloud = this.hooks.cloud;
     const needName = cloud.user && !cloud.username;
-    const w = this.open(`<div class="logo">FRESHERS</div><div class="by">A DEGESH GAME · ${VERSION}</div>
-      ${needName ? `<h2 style="margin-top:14px">Pick your username</h2><p class="sub">Your username is how other players find you, and how you sign in.</p>
-        <label class="k">Username</label><input class="name" id="gUser" maxlength="16" autocomplete="username" placeholder="e.g. ola_w5" />`
-      : `<div class="row" style="margin:14px 0 6px"><button class="chip ${mode === 'create' ? 'on' : ''}" id="gModeC">Create account</button><button class="chip ${mode === 'signin' ? 'on' : ''}" id="gModeS">Sign in</button></div>
-        <p class="sub">${mode === 'create' ? 'Choose a username and password. Your game saves to your account so you can play on any phone or laptop.' : 'Welcome back. Sign in with your username (or email) and password.'}</p>
-        <label class="k">${mode === 'create' ? 'Username' : 'Username or email'}</label><input class="name" id="gUser" maxlength="${mode === 'create' ? 16 : 80}" autocomplete="username" placeholder="${mode === 'create' ? 'e.g. ola_w5 (letters, numbers, _)' : 'Your username'}" />
-        <label class="k">Password</label><input class="name" id="gPass" type="password" autocomplete="${mode === 'create' ? 'new-password' : 'current-password'}" placeholder="At least 6 characters" />`}
+    const field = (label, id, type, ph, extra = '') => `<label class="k">${label}</label><input class="name" id="${id}" type="${type}" placeholder="${ph}" ${extra} />`;
+    let body;
+    if (needName) body = `<h2 style="margin-top:14px">Pick your username</h2><p class="sub">Signed in as ${esc(cloud.email || '')}. Your username is how other players see you, and you can sign in with it next time.</p>
+        ${field('Username', 'gUser', 'text', 'e.g. ola_w5', 'maxlength="16" autocomplete="username"')}`;
+    else if (mode === 'forgot') body = `<h2 style="margin-top:14px">Reset password</h2><p class="sub">Enter the email you signed up with and we'll send you a reset link.</p>
+        ${field('Email', 'gEmail', 'email', 'you@email.com', 'autocomplete="email"')}`;
+    else body = `<div class="row" style="margin:14px 0 6px"><button class="chip ${mode === 'create' ? 'on' : ''}" id="gModeC">Create account</button><button class="chip ${mode === 'signin' ? 'on' : ''}" id="gModeS">Sign in</button></div>
+        <p class="sub">${mode === 'create' ? 'Sign up with your email, then pick a username. Next time you can sign in with your username or email.' : 'Welcome back. Sign in with your username or email.'}</p>
+        ${mode === 'create'
+          ? field('Email', 'gEmail', 'email', 'you@email.com', 'autocomplete="email"') + field('Username', 'gUser', 'text', 'e.g. ola_w5 (letters, numbers, _)', 'maxlength="16" autocomplete="username"')
+          : field('Username or email', 'gUser', 'text', 'Your username or email', 'maxlength="80" autocomplete="username"')}
+        ${field('Password', 'gPass', 'password', 'At least 6 characters', `autocomplete="${mode === 'create' ? 'new-password' : 'current-password'}"`)}`;
+    const w = this.open(`<div class="logo">FRESHERS</div><div class="by">A DEGESH GAME · ${VERSION}</div>${body}
       <p class="sub" id="gMsg" style="margin-top:10px;min-height:18px"></p>
-      <button class="primary" id="gGo">${needName ? 'Save username' : mode === 'create' ? 'Create account' : 'Sign in'}</button>`, { dismiss: false, cls: 'authsheet' });
+      <button class="primary" id="gGo">${needName ? 'Save username' : mode === 'forgot' ? 'Send reset link' : mode === 'create' ? 'Create account' : 'Sign in'}</button>
+      ${!needName && mode === 'create' ? '<p class="sub small" style="margin-top:8px;text-align:center">Next: apply to uni and pick your course 🎓</p>' : ''}
+      ${needName ? '<button class="ghost" id="gOut">Use a different account</button>' : mode === 'signin' ? '<button class="ghost" id="gForgot">Forgot password?</button>' : mode === 'forgot' ? '<button class="ghost" id="gBack">Back to sign in</button>' : ''}`, { dismiss: false, cls: 'authsheet' });
     w.id = 'title';
+    this.landing(w);
     const msg = (t, bad) => { const m = w.querySelector('#gMsg'); m.textContent = t; m.style.color = bad ? '#ff6b81' : 'var(--muted)'; };
+    const val = id => w.querySelector('#' + id)?.value.trim() || '';
     w.querySelector('#gModeC')?.addEventListener('click', () => this.showAuthGate(onDone, 'create'));
     w.querySelector('#gModeS')?.addEventListener('click', () => this.showAuthGate(onDone, 'signin'));
+    w.querySelector('#gForgot')?.addEventListener('click', () => this.showAuthGate(onDone, 'forgot'));
+    w.querySelector('#gBack')?.addEventListener('click', () => this.showAuthGate(onDone, 'signin'));
+    w.querySelector('#gOut')?.addEventListener('click', async () => { await cloud.signOut(); this.showAuthGate(onDone, 'signin'); });
     const user = w.querySelector('#gUser');
-    if (mode === 'create' || needName) user.addEventListener('input', () => { user.value = user.value.toLowerCase().replace(/[^a-z0-9_]/g, ''); });
+    if (user && (mode === 'create' || needName)) user.addEventListener('input', () => { user.value = user.value.toLowerCase().replace(/[^a-z0-9_]/g, ''); });
     const after = async () => {
       if (!cloud.username) return this.showAuthGate(onDone);
       msg('Loading your save...');
@@ -789,24 +838,72 @@ export class UI {
       msg(`Welcome, @${cloud.username} ✓`);
       setTimeout(() => onDone?.(), 600);
     };
-    w.querySelector('#gGo').onclick = async () => {
-      const u = user.value.trim(), p = w.querySelector('#gPass')?.value || '';
-      w.querySelector('#gGo').disabled = true;
+    const go = w.querySelector('#gGo');
+    w.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') go.click(); }));
+    go.onclick = async () => {
+      go.disabled = true;
       let r;
-      if (needName) { msg('Saving...'); r = await cloud.claimUsername(u); }
-      else if (mode === 'create') { msg('Creating your account...'); r = await cloud.signUpUsername(u, p); }
-      else { if (!u || !p) { w.querySelector('#gGo').disabled = false; return msg('Enter your username and password.', true); } msg('Signing in...'); r = await cloud.signInAny(u, p); }
-      w.querySelector('#gGo').disabled = false;
+      if (needName) { msg('Saving...'); r = await cloud.claimUsername(val('gUser')); }
+      else if (mode === 'forgot') { msg('Sending...'); r = await cloud.resetPassword(val('gEmail')); if (!r.error) { go.disabled = false; return msg('Check your inbox for the reset link ✓'); } }
+      else if (mode === 'create') { msg('Creating your account...'); r = await cloud.signUpEmail(val('gEmail'), val('gUser'), w.querySelector('#gPass').value); }
+      else { const p = w.querySelector('#gPass').value; if (!val('gUser') || !p) { go.disabled = false; return msg('Enter your username (or email) and password.', true); } msg('Signing in...'); r = await cloud.signInAny(val('gUser'), p); }
+      go.disabled = false;
       if (r.error) {
         // Only when the online service can't be reached at all, let them carry on offline.
         if (/fetch|network|load failed|timed? ?out/i.test(r.error)) {
           msg("Can't reach the Freshers servers right now. Check your internet, or play offline for now.", true);
-          if (!w.querySelector('#gOff')) { const b = document.createElement('button'); b.className = 'ghost'; b.id = 'gOff'; b.textContent = 'Play offline for now'; b.onclick = () => { this.close(); this.hooks.offline?.(); }; w.appendChild(b); }
+          if (!w.querySelector('#gOff')) { const b = document.createElement('button'); b.className = 'ghost'; b.id = 'gOff'; b.textContent = 'Play offline for now'; b.onclick = () => { this.close(); this.hooks.offline?.(); }; w.querySelector('.sheet').appendChild(b); }
           return;
         }
         return msg(r.error, true);
       }
       after();
+    };
+  }
+
+  /** The Freshers Store: real-money extras, paid on Stripe. Items arrive in the game once Stripe confirms. */
+  async showStore() {
+    const cloud = this.hooks.cloud;
+    const w = this.open(`<h2>🛍️ Freshers Store</h2><p class="sub">Loading...</p>`);
+    const items = await cloud.storeProducts('item');
+    if (!w.isConnected) return;
+    const owned = this.game.s?.flags?.supporter;
+    const pence = p => `£${(p / 100).toFixed(2)}`;
+    w.querySelector('.sheet').innerHTML = `<h2>🛍️ Freshers Store</h2>
+      <p class="sub">Support the game and get extras. You pay securely on Stripe; your items land in the game a few seconds after you pay.</p>
+      ${items.length ? items.map(p => `<div class="opt" data-buy="${esc(p.id)}"><div><b>${esc(p.name)}${p.id === 'supporter' && owned ? ' ✓' : ''}</b><small>${esc(p.blurb || '')}</small></div><span class="price">${p.payment_link ? pence(p.price_pence) : 'Soon'}</span></div>`).join('')
+        : '<p class="sub">The store is not open yet. Check back soon.</p>'}
+      <p class="sub small" style="margin-top:10px">${cloud.user ? `Paying as @${esc(cloud.username || cloud.email || '')}. Items go to this account.` : 'Sign in first so your items reach your account.'} Payments are one-off, there are no subscriptions or random loot boxes.</p>
+      <p class="sub" id="sMsg" style="min-height:18px"></p>
+      <button class="ghost" id="sCheck">I've paid: check for my items</button>
+      <button class="ghost" id="xClose">Close</button>`;
+    w.querySelector('#xClose').onclick = () => this.close();
+    w.querySelector('#sCheck').onclick = async () => { w.querySelector('#sMsg').textContent = 'Checking...'; const n = await this.hooks.claimStore(); w.querySelector('#sMsg').textContent = n ? `🎉 ${n} item${n > 1 ? 's' : ''} added to your game!` : 'Nothing new yet. It can take up to a minute after paying.'; };
+    w.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+      const p = items.find(x => x.id === b.dataset.buy);
+      if (!cloud.user) return (w.querySelector('#sMsg').textContent = 'Sign in to buy (Menu > Account).');
+      const url = cloud.constructor.payUrl(p, cloud.user.id, cloud.email);
+      if (!url) return (w.querySelector('#sMsg').textContent = 'This one is coming soon.');
+      this.game.save(true);
+      this.hooks.storeOpened?.();
+      window.open(url, '_blank', 'noopener');
+      w.querySelector('#sMsg').textContent = 'Checkout opened in a new tab. Come back here when you have paid.';
+    });
+  }
+
+  /** Came back from a password-reset email: choose a new password. */
+  showNewPassword(onDone) {
+    const cloud = this.hooks.cloud;
+    const w = this.open(`<div class="logo">FRESHERS</div><h2 style="margin-top:14px">New password</h2><p class="sub">Choose a new password for ${esc(cloud.email || 'your account')}.</p>
+      <label class="k">New password</label><input class="name" id="nPass" type="password" autocomplete="new-password" placeholder="At least 6 characters" />
+      <p class="sub" id="nMsg" style="margin-top:10px;min-height:18px"></p><button class="primary" id="nGo">Save password</button>`, { dismiss: false, cls: 'authsheet' });
+    w.id = 'title';
+    w.querySelector('#nGo').onclick = async () => {
+      const r = await cloud.setPassword(w.querySelector('#nPass').value);
+      const m = w.querySelector('#nMsg');
+      if (r.error) { m.textContent = r.error; m.style.color = '#ff6b81'; return; }
+      m.textContent = 'Password saved ✓'; history.replaceState(null, '', location.pathname);
+      setTimeout(() => onDone?.(), 700);
     };
   }
 
@@ -871,10 +968,10 @@ export class UI {
       <div class="reader" id="reader"><span class="light"></span><span id="readerText">Touch in at the yellow reader</span></div>
       <button class="primary" id="tapCard">🟦 Touch in</button>
       <button class="ghost" id="xClose">Not now</button>` : `
-      <div class="idcard" id="idcard">
-        <div class="top"><b>FRESHERS UNIVERSITY</b><span>STUDENT</span></div>
+      <div class="idcard" id="idcard" ${info.uniColour ? `style="background:linear-gradient(135deg, ${info.uniColour}, ${info.uniColour2})"` : ''}>
+        <div class="top"><b>${esc((info.uniName || 'Freshers University').toUpperCase())}</b><span>STUDENT</span></div>
         <div class="mid"><div class="photo" style="background:${info.look.skin}"><i style="background:${info.look.hair}"></i></div>
-          <div class="who"><b>${esc(info.name)}</b><small>Student no. ${num}</small><small>Valid until 07/2029</small></div></div>
+          <div class="who"><b>${esc(info.name)}</b>${info.courseName ? `<small>${esc(info.courseName)}</small>` : ''}<small>Student no. ${info.studentNo || num}</small><small>Valid until 07/2029</small></div></div>
         <div class="nfc">))))</div>
       </div>
       <div class="lec-k" style="margin-bottom:8px">${esc(opts.title || 'Card reader')}</div>

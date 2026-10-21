@@ -25,6 +25,29 @@ Without it the game runs single-player and shows "Offline".
 - SU elections every term: stand for Course Rep, Ents Officer or SU President, put up posters, give a hustings speech, ask people for their vote, vote on election day. Winners get perks.
 - Accounts are compulsory: create an account with a unique username (or sign in) before playing. Needs `supabase_v33.sql` (the `profiles` table). If the servers can't be reached, players can carry on offline.
 
+## v3.4
+- Sign up with your email + a username + password; sign in later with your username or your email. "Forgot password?" sends a reset link. Signed in but no username yet? You're asked to pick one (or switch account). Needs `supabase_v34.sql` (adds `login_email`, which only returns an email when the password is right).
+- Marble Arch (`src/marblearch.js`): central London, reached by Tube (Marble Arch ⊖) or a cab (£38). Marble Arch on its plaza, Oxford Street, Bayswater Road, Park Lane, Edgware Road, Hyde Park, Speakers' Corner, the Serpentine, traffic and shoppers. New places: Edgware Road Grill, Arch Cinema, Oxford St Department Store (shop / retail shifts), The Arch Hotel (concierge shifts £90, afternoon tea), Hyde Park Café, Serpentine Boathouse.
+- Sitting fixed: tap any chair, sofa, bench or bed and you always get there (even past furniture), the camera zooms in on you, and the tutorial hides. Beds: lie down, then Sleep / Nap from the bar; sleeping fades to "Zzz" and you wake up in bed.
+
+## v3.5 transport
+- `src/transit.js`: the 207 bus runs a timetable (campus → Shepherd's Bush → White City → back). Tap the bus or the prompt at the stop, touch in (£1.75), ride on the top deck (the bus goes see-through so you can see yourself), ring the bell 🔔 to get off at the next stop, or get off while it's stopped. Bus Stop menu shows when the next 207 is due.
+- Ealing Broadway: the Central line train pulls into Platform 1, waits, and leaves on a timetable. Buy a Tube ticket and, if the train isn't in, you wait on the platform until it arrives. Countdown boards (orange dot-matrix) at the station, every bus stop and every Tube entrance.
+- Lecture Theatre 1: every empty seat can be tapped. Sit down while a lecture is on (after registering) and the lecture starts from that seat; otherwise you just sit.
+
+## v3.6 front page + Freshers Apply
+- New front page (`ui.landing`): the pitch on the left, sign-in on the right, a slow flyover of London behind. Shows how many students have enrolled. Share button. Open Graph tags + `public/og.png` so links look good on LinkedIn, TikTok bio links, WhatsApp and X.
+- New game = a uni application (`src/apply.js`, `src/admissions.js`): 1) your application (name, home/international, grades, personal statement opener), 2) choose one of 5 fictional London unis and a course (entry points shown), 3) decision + offer letter + student number (unconditional, conditions met, Clearing, or foundation year), 4) online enrolment (details, Student Finance or CAS/visa, student agreement, ID photo) -> your student ID card in the uni's colours. Optional "about you in real life" (stage, real uni, updates opt-in).
+- Your uni and course show on your student ID card, the Uni Portal message and the welcome. Personal statement gives a small starting bonus.
+- Answers are logged as an `enrolled` event and saved to `player_info` (needs `supabase_v36.sql`). Admin page has a new 🎓 Players tab with breakdowns and a CSV download.
+
+## v3.7 payments: Store + Ads Manager (Stripe Payment Links)
+- `supabase_v37.sql`: `store_products` (prices + Stripe Payment Link per product, edited in admin), `purchases` (written only by the webhook), `claim_purchases()`, self-serve columns on `game_ads`, brand image uploads.
+- `supabase/functions/stripe-webhook/index.ts`: verifies the Stripe signature, checks the amount, records the purchase / marks the ad paid (status `in_review`). Secret: `STRIPE_WEBHOOK_SECRET`. JWT verification OFF.
+- Checkout links carry `client_reference_id = <kind>__<productId>__<playerId|adId>`.
+- Game: Menu → Freshers Store; items are claimed on load and every 15s for 10 min after opening checkout.
+- `ads.html` + `src/adsmanager.js`: brands sign in, design the ad, pick a package, pay; admin approves in the Ads tab.
+
 ## Code map
 | File | What it does |
 |---|---|
