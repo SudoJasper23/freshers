@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c215553aad14030489efe0fff7cadcbe, type: 3}
+  m_Name: HostParty
+  m_EditorClassIdentifier: Assembly-CSharp::Freshers.World.ActivityData
+  displayName: Flat party
+  prompt: Host a flat party (after 20:00)
+  successMessage: The flat party went off. Rep +15, Heat +20
+  hoursCost: 3
+  openFromHour: 20
+  openToHour: 24
+  maxPerDay: 1
+  gradesDelta: 0
+  energyDelta: -20
+  repDelta: 15
+  stressDelta: -15
+  heatDelta: 20
+  transactionType: 7
+  moneyPence: 0
+  requiresLecture: 0
+  failChance: 0.25
+  failTransactionType: 7
+  failMoneyPence: 0
+  failRepDelta: 0
+  failStressDelta: 10
+  failHeatDelta: 35
+  failMessage: Noise complaint. Security shut it down. Heat +35

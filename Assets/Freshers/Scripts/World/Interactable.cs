@@ -8,7 +8,7 @@ namespace Freshers.World
     {
         public static readonly List<Interactable> All = new List<Interactable>();
 
-        [SerializeField] float radius = 2.5f;
+        [SerializeField] protected float radius = 2.5f;
         public float Radius => radius;
 
         public abstract string Prompt { get; }

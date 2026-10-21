@@ -27,6 +27,10 @@ namespace Freshers.World
         public float repDelta;
         public float stressDelta;
 
+        [Header("Heat (mischief)")]
+        [Tooltip("Heat added on success. Anything with heat is blocked while security are watching.")]
+        [Min(0f)] public float heatDelta;
+
         [Header("Money (pence, always positive; the type decides in or out)")]
         public TransactionType transactionType = TransactionType.Shop;
         [Min(0)] public int moneyPence;
@@ -41,6 +45,7 @@ namespace Freshers.World
         [Min(0)] public int failMoneyPence;
         public float failRepDelta;
         public float failStressDelta;
+        [Min(0f)] public float failHeatDelta;
         [TextArea] public string failMessage;
 
         public bool IsOpenAt(float hour) => hour >= openFromHour && hour < openToHour;

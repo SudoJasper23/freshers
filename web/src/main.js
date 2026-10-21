@@ -1,0 +1,1691 @@
+// Freshers (web): boots the 3D world, the player, input, camera and the game loop.
+import * as THREE from 'three';
+import { ACTIVITIES, HAIR_COLOURS, LECTURE_CONTENT, OUTFITS, PLACES, SKIN_TONES, SPAWN, WALK_IN } from './data.js';
+import { Interior } from './interiors.js';
+import { Game } from './game.js';
+import { World } from './world.js';
+import { makeCharacter, makeLabel, makeVehicle } from './character.js';
+import { findPath } from './path.js';
+import { Students, lerpAngle } from './npc.js';
+import { UI } from './ui.js';
+import { Net } from './net.js';
+import { Phone } from './phone.js';
+import { getCtx, isMuted, isMusicOn, setScene, sfx, startMusic, toggleMusic, toggleMute, unlockAudio } from './audio.js';
+import { ADDRESSES } from './city.js';
+import { applyFilter, decorate, Snaps, VoiceNotes } from './media.js';
+const VoiceNotesAdd = b64 => VoiceNotes.add(b64);
+import { GENRES } from './music.js';
+import { CLUB_ENTRY } from './data.js';
+import { applyCourse, COURSES } from './courses.js';
+import { startApplication } from './apply.js';
+import { uniById } from './admissions.js';
+import { Cloud } from './cloud.js';
+import { VERSION } from './data.js';
+import { installExtras } from './extras.js';
+import { Feeds } from './feeds.js';
+import { Billboards } from './billboards.js';
+import { setupStreets } from './streets.js';
+import { startLive } from './live.js';
+import { SHOWS, DEGESH_SITE } from './content.js';
+import { countdown } from './interiors.js';
+import { ROADS, regionOf } from './city.js';
+import { buildTransit, BUS_STOPS } from './transit.js';
+import { BigMap } from './bigmap.js';
+import { COUNTRIES } from './content.js';
+installExtras(Game);
+Feeds.start();
+
+const cloud = new Cloud();
+// errors are logged (a few per session) so problems on players' phones can be fixed
+let errSent = 0;
+window.__reportErr = e => { if (errSent++ < 5) cloud.log('error', { ...e, v: VERSION }); };
+(window.__errs || []).forEach(e => window.__reportErr(e));
+cloud.log('boot', { v: VERSION, ua: navigator.userAgent.slice(0, 160), w: innerWidth, h: innerHeight });
+
+const PROFILE_KEY = 'freshers_web_profile_v1';
+const WALK = 5.2, RUN = 8.5;
+
+// ---------- renderer / scene ----------
+const canvas = document.getElementById('scene');
+const mobile = matchMedia('(pointer: coarse)').matches;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' });
+// Graphics: "low" (Performance) turns off shadows and renders at 1x, much smoother on phones.
+let gfx = 'high';
+try { gfx = localStorage.getItem('freshers_gfx') || (mobile ? 'low' : 'high'); } catch { /* ignore */ }
+renderer.setPixelRatio(gfx === 'low' ? 1 : Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+renderer.shadowMap.enabled = gfx !== 'low';
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 600);
+const world = new World(scene);
+const transit = buildTransit(scene, world);
+const game = new Game();
+
+// ---------- player ----------
+function loadProfile() { try { return JSON.parse(localStorage.getItem(PROFILE_KEY)); } catch { return null; } }
+function saveProfile(p) { try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch { /* ignore */ } }
+let profile = loadProfile();
+const defaultLook = { skin: SKIN_TONES[1], hair: HAIR_COLOURS[0], hairStyle: 0 };
+
+/** Your face/hair plus whatever you're wearing (or trying on: pass a state-like override). */
+function fullLook(look, state = null) {
+  return { ...look, ...game.outfitLook(state || game.state || { outfit: 'royal' }) };
+}
+
+const player = makeCharacter(fullLook(profile?.look || defaultLook, { outfit: 'royal' }));
+player.position.set(SPAWN[0], 0, SPAWN[1]);
+player.rotation.y = Math.PI;
+scene.add(player);
+
+const students = new Students(scene, world);
+const car = { v: 0, heading: 0 }; // your car's speed and direction while driving
+
+// ---------- music: club > car radio > background ----------
+const RADIO = [null, 'afro', 'grime', 'dancehall', 'bhangra', 'house', 'lofi'];
+let radioI = 1;
+const radioBtn = document.getElementById('radio');
+function updateMusic() {
+  const club = inside?.place?.club;
+  const inCar = !inside && game.state && game.s.riding === 'car';
+  radioBtn.classList.toggle('hidden', !inCar);
+  if (inCar) radioBtn.innerHTML = `📻<small>${RADIO[radioI] ? GENRES[RADIO[radioI]].name.split(' ')[0] + ' FM' : 'Radio off'}</small>`;
+  const venue = inside?.place?.venue;
+  const show = venue && game.state ? game.ticketTonight(venue) : null;
+  if (club) setScene(club, 0.75);
+  else if (show?.show && show.open) setScene(show.show.genre, 0.7);
+  else if (inCar) setScene(RADIO[radioI], 0.5);
+  else setScene(inside ? null : 'lofi', 0.32);
+}
+radioBtn.addEventListener('click', () => { radioI = (radioI + 1) % RADIO.length; unlockAudio(); updateMusic(); if (RADIO[radioI]) game.notify(`📻 ${GENRES[RADIO[radioI]].name} FM`); });
+
+// ---------- bikes & scooters ----------
+let rideMesh = null;
+const rideBtn = document.getElementById('ride');
+function updateRide() {
+  const r = game.state && !inside ? game.s.riding : null;
+  if (rideMesh) { player.remove(rideMesh); rideMesh = null; }
+  if (r) { rideMesh = makeVehicle(r); player.add(rideMesh); }
+  player.riding = r;
+  rideBtn.classList.toggle('hidden', !(game.state && game.s.vehicles?.length));
+  rideBtn.classList.toggle('on', !!r);
+  rideBtn.innerHTML = `${r === 'car' ? '🚗' : r === 'scooter' ? '🛴' : '🚲'}<small>${r ? (r === 'car' ? 'Park' : 'Get off') : 'Ride'}</small>`;
+}
+rideBtn.addEventListener('click', () => { if (inside) return; game.toggleRide(); });
+game.on('ride', () => { updateRide(); updateMusic(); });
+// Cloud save + analytics
+game.on('saved', () => cloud.schedulePush());
+game.on('missiondone', m => cloud.log('mission_done', { title: m.title, day: game.s.day }));
+game.on('termreport', r => cloud.log('term_report', { term: r.term, avg: r.avg }));
+game.on('graduation', r => cloud.log('graduated', { avg: r.avg, course: r.course }));
+game.on('gameover', () => cloud.log('game_over', { day: game.s.day }));
+cloud.log('session_start', { version: VERSION, mobile, gfx });
+cloud.onChange(() => { const el = document.getElementById('tAcct'); if (el) el.innerHTML = ui.accountLine(); });
+game.on('decor', () => { if (inside?.setDecor) inside.setDecor(game.s.decor); });
+// Study with a real player in the library = bonus grades.
+game.on('activity', id => {
+  if (!['LibraryStudy', 'Coursework', 'Revise'].includes(id) || inside?.id !== 'library' || !net) return;
+  const mates = [...net.others.values()].filter(o => o.char.visible && Math.abs(o.char.position.x - inside.ox) < 14);
+  if (mates.length) { game.change('grades', 2, true); game.notify(`📚 Studied with ${mates.map(m => m.name).join(', ')}: bonus Grades +2`, 'good'); game.emit('changed'); }
+});
+let nameTag = null;
+function setNameTag(name) {
+  if (nameTag) player.remove(nameTag);
+  nameTag = makeLabel(name, { size: 28, bg: 'rgba(255,207,61,0.9)', fg: '#1a1300' });
+  nameTag.position.y = 2.45;
+  player.add(nameTag);
+}
+
+// Tap ring + mission marker
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.55, 24), new THREE.MeshBasicMaterial({ color: '#ffcf3d', transparent: true, opacity: 0, depthWrite: false }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = 0.1; scene.add(ring);
+const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.55), new THREE.MeshLambertMaterial({ color: '#ffcf3d', emissive: '#ffb000', emissiveIntensity: 0.6 }));
+marker.visible = false; scene.add(marker);
+
+// ---------- UI ----------
+let net = null;
+const ui = new UI(game, {
+  previewLook: look => player.setLook(fullLook(look)),
+  goTo: (place, action) => { if (place) walkToPlace(place, action); },
+  onActivity: (id) => (id === 'Lecture' && inside?.id === 'lecture' ? startLecture() : false),
+  cardInfo: () => {
+    const u = uniById(game.s?.school || profile?.uni), c = COURSES.find(x => x.id === (game.s?.course || profile?.course));
+    return { name: profile.name, look: profile.look, lost: !!game.s.flags.lostCard, uniName: u.name, uniColour: u.colour, uniColour2: u.colour2, studentNo: game.s?.studentNo || profile?.studentNo, courseName: c && c.id !== 'general' ? c.name : 'Foundation Year' };
+  },
+  sfx: name => (sfx[name] || sfx.tap)(),
+  claimStore: () => claimStore(),
+  storeOpened: () => { storeWatchUntil = Date.now() + 10 * 60 * 1000; },
+  beep: ok => (ok ? sfx.moneyIn() : sfx.bad()),
+  tryOn: item => {
+    if (!item) return player.setLook(fullLook(profile.look));
+    const st = { ...game.s };
+    if (['track', 'hoodie', 'tee'].includes(item.cat || 'track')) st.outfit = item.id; else if (item.cat === 'cap') st.cap = item.id; else st.shoes = item.id;
+    player.setLook(fullLook(profile.look, st));
+  },
+  isMuted, toggleMute,
+  musicOn: () => isMusicOn(), toggleMusic: () => { unlockAudio(); toggleMusic(); },
+  gfx: () => gfx, setGfx: v => { try { localStorage.setItem('freshers_gfx', v); } catch { /* ignore */ } location.reload(); },
+  startTutorial: () => startTutorial(),
+  cloud,
+  localSummary: () => Cloud.localSummary(),
+  applyCloud: async sv => { const ok = Cloud.applyLocal(sv); if (ok) game.state = null; return ok; },
+  onSheet: open => { sheetOpen = open; if (open) { path = []; pendingPlace = null; pendingStudent = null; } },
+  openPhone: app => phone.open(app || 'home'),
+  getLook: () => profile.look,
+  onCampus: () => phone?.onCampus(),
+  countdown: ms => countdown(ms),
+  personSay: (person, text) => bubble(person.char || person.c, `${person.name}: ${text}`),
+  personBye: person => { person.talkUntil = 0; },
+  goHomePlace: () => homePlace(),
+  tube: id => tubeTo(id),
+  ride207: () => ride207(),
+  busEta: () => transit.busEta('campus'),
+  trainEta: () => transit.trainState(),
+  sleepAction: kind => bedAction(kind),
+});
+const phone = new Phone(game, ui, {
+  goTo: place => { if (place) walkToPlace(place); },
+  net: () => net,
+  sendCampus: text => net?.sendChat(text),
+  nearestPlaceId: () => {
+    let best = null, bd = 12;
+    for (const p of PLACES) { const d = Math.hypot(player.position.x - p.door[0], player.position.z - p.door[1]); if (d < bd) { bd = d; best = p.id; } }
+    return best || 'default';
+  },
+  onPost: post => net?.sendPost({ name: post.who, text: post.text, likes: post.likes, ...(post.img && post.img.length < 90000 ? { img: post.img } : {}) }),
+  ring: () => { sfx.notify(); setTimeout(() => sfx.notify(), 350); setTimeout(() => sfx.notify(), 700); },
+  snap: (c, o) => takeSnap(c, o),
+  audioCtx: () => { if (isMuted()) return null; unlockAudio(); return getCtx(); },
+  sfx: name => (sfx[name] || sfx.tap)(),
+  placeHere: () => inside?.place || null,
+  dashOrders: () => dashOrders(),
+  startDelivery: o => startDelivery(o),
+  cancelDelivery: () => endDelivery(false, 'Order cancelled.'),
+  delivery: () => job,
+  goLive: () => goLive(),
+  openMap: focus => { phone.close(); bigmap.open(focus); },
+  cab: id => { phone.close(); const p = PLACES.find(x => x.id === id); if (p) takeCab(p); },
+  cabQuote: id => { const p = PLACES.find(x => x.id === id); return p ? game.cabQuote(herePos(), p.door) : null; },
+  homeId: () => homePlace().id,
+  liveSpot: () => inside?.place?.name || (nearPlace()?.name) || 'out and about',
+});
+game.on('incoming', id => setTimeout(() => phone.incoming(id), 80));
+game.on('restyle', look => {
+  profile.look = { ...profile.look, hair: look.hair, hairStyle: look.hairStyle };
+  saveProfile(profile);
+  player.setLook(fullLook(profile.look));
+  net?.sendLook(fullLook(profile.look));
+});
+let sheetOpen = false;
+
+game.on('notify', (t, kind) => { if (kind === 'bad') sfx.bad(); else if (kind === 'mission') sfx.mission(); else sfx.notify(); });
+game.on('money', d => (d > 0 ? sfx.moneyIn() : sfx.moneyOut()));
+game.on('activity', () => sfx.action());
+game.on('look', () => { player.setLook(fullLook(profile.look)); net?.sendLook(fullLook(profile.look)); });
+game.on('mission', () => updateMarker());
+
+// ---------- launch flow ----------
+function startPlaying(fresh) {
+  if (fresh) {
+    game.wipe();
+    applyCourse(profile.course);
+    game.newGame(profile);
+  } else if (!game.load()) {
+    game.newGame(profile);
+  }
+  applyCourse(game.s.course);
+  cloud.log(fresh ? 'new_game' : 'continue', { course: game.s.course, day: game.s.day });
+  player.setLook(fullLook(profile.look));
+  setNameTag(nameTagText());
+  setTimeout(() => claimStore(), 4000);
+  if (fresh) setTimeout(() => startTutorial(), 1500);
+  if (fresh && game.intl) {
+    game.s.pos = [-50, -3.4];
+    game.notify(`${game.country.flag} Welcome to the UK! You landed at Heathrow and got the train to campus. Drop your suitcase at your Student House, then check the Story app to get settled.`, 'mission');
+  }
+  if (game.s.pos) player.position.set(game.s.pos[0], 0, game.s.pos[1]);
+  ui.showHud();
+  updateRide();
+  updateMarker();
+  game.paused = false;
+  game.notify(`Welcome to ${uniById(game.s.school || profile?.uni).name}, ${profile.name}. Tap the gold button to see where to go.`, 'mission');
+  net = new Net(scene, ui);
+  net.handlers = {
+    onDM: p => phone.receiveDM(p),
+    onPost: p => game.addPost(p.name || 'Fresher', String(p.text || '').slice(0, 80), Number(p.likes) || 0, false, typeof p.img === 'string' && p.img.startsWith('data:image/') ? Snaps.add(p.img, false) : null),
+    onVN: p => { if (typeof p.b64 === 'string' && p.b64.startsWith('data:audio')) phone.receiveDM({ id: p.id, name: p.name, text: '🎤 Voice note' }, { vn: { dur: Math.min(9, Number(p.dur) || 3), id: VoiceNotesAdd(p.b64) } }); },
+    onSnap: p => { if (typeof p.img === 'string' && p.img.startsWith('data:image/')) phone.receiveDM({ id: p.id, name: p.name, text: p.caption ? String(p.caption).slice(0, 60) : '📷 Snap' }, { snap: Snaps.add(p.img, false) }); },
+    onPlayers: () => phone.onPlayers(),
+    onGift: p => {
+      if (game.apply('Gift', Math.min(1000, Number(p.amount) || 0), `Gift from ${p.name}`)) {
+        game.notify(`🎁 ${p.name} sent you £10!`, 'money');
+        phone.receiveDM({ id: p.id, name: p.name, text: '🎁 Sent you £10' });
+      }
+    },
+  };
+  net.connect({ name: profile.name, look: fullLook(profile.look) });
+  streets.sync(); syncAd(); billboards.refresh(); syncSuitcase();
+  phone.badge();
+  if (game.s.gameOver) setTimeout(() => ui.showGameOver(), 400);
+}
+
+function showTitle() {
+  const hasSave = Game.hasSave() && !!profile;
+  ui.showTitle({
+    hasSave, profile,
+    onContinue: () => startPlaying(false),
+    onNew: () => applyThen(() => startPlaying(true)),
+    onEdit: () => createThen(() => showTitle()),
+  });
+}
+
+// ---------- Freshers Store: hand out paid items once Stripe has confirmed them ----------
+let storeWatchUntil = 0, claiming = false;
+async function claimStore() {
+  if (!game.state || claiming || !cloud.user) return 0;
+  claiming = true;
+  let n = 0;
+  try {
+    for (const r of await cloud.claimPurchases()) {
+      const g = r.product?.grant_data || {};
+      if (g.cash) game.apply('StorePurchase', g.cash, r.product?.name || 'Store purchase');
+      if (g.outfit && !game.s.owned.includes(g.outfit)) game.s.owned.push(g.outfit);
+      if (g.flag) game.s.flags[g.flag] = true;
+      game.notify(`🛍️ Thanks for your purchase! ${r.product?.name || 'Your item'} is in your game.`, 'money');
+      n++;
+    }
+    if (n) { if (game.s.flags.supporter) setNameTag(nameTagText()); game.save(true); game.emit('changed'); sfx.mission(); }
+  } finally { claiming = false; }
+  return n;
+}
+function nameTagText() { return `${game.s.flags?.supporter ? '⭐ ' : ''}${game.intl ? `${game.country.flag} ` : ''}${profile.name}`; }
+setInterval(() => { if (Date.now() < storeWatchUntil) claimStore(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() < storeWatchUntil) claimStore(); });
+
+/** New game: apply to uni, get an offer, enrol, get your student ID. */
+function applyThen(next) {
+  startApplication(ui, profile || { name: '', look: defaultLook }, p => {
+    profile = p;
+    saveProfile(p);
+    player.setLook(fullLook(p.look));
+    const info = { uni: p.uni, course: p.course, country: p.country, grades: p.grades, decision: p.decision, stage: p.about?.stage || null, real_uni: p.about?.realUni || null, updates_ok: !!p.about?.updates };
+    cloud.log('enrolled', info);
+    cloud.saveInfo?.(info);
+    next();
+  });
+}
+function createThen(next) {
+  ui.showCreator(profile || { name: '', look: defaultLook }, p => {
+    profile = p;
+    saveProfile(p);
+    if (game.state) { game.s.name = p.name; game.s.look = p.look; }
+    player.setLook(fullLook(p.look));
+    next();
+  });
+}
+
+// ---------- inside buildings ----------
+let inside = null;            // the Interior you're in, or null on campus
+const interiors = {};
+let pendingHotspot = null, afterCard = null, seated = false;
+const W = () => inside || world;
+
+function enterInterior(place, action) {
+  if (place.club) {
+    const h = game.s.hour;
+    if (!(h >= 20 || h < 4)) { game.notify(`${place.name} is closed. Doors open at 20:00.`, 'bad'); return; }
+    const night = h < 6 ? game.s.day - 1 : game.s.day;
+    if (game.s.titles?.ents && game.s.flags['club_' + place.id] !== night) { game.s.flags['club_' + place.id] = night; game.notify(`🎉 Ents Officer: free entry to ${place.name}.`, 'good'); }
+    if (game.s.flags['club_' + place.id] !== night) {
+      if (!game.apply('Social', CLUB_ENTRY, `${place.name} entry`)) { game.notify("The bouncer says you can't afford the £8 entry.", 'bad'); return; }
+      game.s.flags['club_' + place.id] = night;
+      game.notify(`Paid £8 entry. Welcome to ${place.name}! (${GENRES[place.club].name})`, 'money');
+      if (game.s.flags.clubMate === night && !game.s.flags.clubMateDone) {
+        game.s.flags.clubMateDone = night;
+        game.change('rep', 3, true); game.change('stress', -6, true);
+        game.notify(`${game.s.flags.clubMateName} met you at ${place.name} 🪩 Rep +3`, 'good');
+        game.emit('changed');
+      }
+    }
+  }
+  if (place.home && game.s.housing !== place.home) { ui.showHomeOffer(place); return; }
+  standUp(true);
+  if ((place.id === 'halls' || place.home) && game.intl && !game.s.flags.unpacked) {
+    game.s.flags.unpacked = game.s.day;
+    game.notify('🧳 Suitcase unpacked. This is home now. Text Mum to say you arrived.', 'good');
+    syncSuitcase();
+  }
+  companionVisit(place);
+  if (place.club) game.completed('Club');
+  if (place.venue) {
+    const t = game.ticketTonight(place.venue);
+    if (!t.show) { game.notify(`${place.name} is dark tonight. Check the Box Office for show nights.`, 'bad'); return; }
+    if (!t.open) { game.notify(`Doors open at 19:30 for ${t.show.act}. Get a ticket at the Box Office.`, 'bad'); return; }
+    if (!t.ticket) { game.notify(`🎟️ No ticket for ${t.show.act} tonight. Buy one at the Box Office (next door) or in your phone Wallet.`, 'bad'); return; }
+    game.notify(`🎟️ Ticket scanned. Welcome to ${t.show.name}: ${t.show.act}!`, 'good');
+  }
+  const it = (interiors[place.id] ||= new Interior(scene, place.id, place));
+  if (it.stage) { const t = game.ticketTonight(place.venue); it.stage.draw(t.show ? t.show.act.toUpperCase() : place.name, t.show ? [t.show.name, t.show.blurb] : [], '#05060a', '#ffcf3d'); }
+  if (inside && inside !== it) inside.show(false);
+  inside = it;
+  it.show(true);
+  if (it.setDecor) it.setDecor(game.s.decor);
+  path = []; pendingPlace = null; pendingStudent = null; pendingHotspot = null; afterCard = null;
+  player.position.set(it.entrance[0], 0, it.entrance[1]);
+  player.rotation.y = Math.PI;
+  cam.target.copy(player.position);
+  document.body.classList.add('indoors');
+  updateRide();
+  updateMusic();
+  sfx.action();
+  game.notify(`You walked into the ${place.name}.`);
+  updateMarker();
+  if (action) walkToAction(action);
+}
+
+function exitInterior() {
+  if (!inside) return;
+  const p = inside.place;
+  if (inside.gate && inside.sideOf(player.position.z) === 'in') game.forgotTapOut();
+  standUp(true);
+  inside.show(false);
+  inside = null;
+  seated = false; player.sitting = false;
+  path = []; pendingHotspot = null; afterCard = null;
+  player.position.set(p.door[0], 0, p.door[1] + (p.door[1] > p.z ? 1.4 : -1.4));
+  player.rotation.y = p.door[1] > p.z ? 0 : Math.PI;
+  cam.target.copy(player.position);
+  document.body.classList.remove('indoors');
+  updateRide();
+  updateMusic();
+  updateMarker();
+}
+
+const KIND_FOR = { TapIn: 'card', Register: 'register', Borrow: 'kiosk', BuyOutfit: 'shop' };
+function hotspotOfKind(kind) { return inside?.hotspots.find(h => h.kind === kind) || null; }
+function hotspotFor(action) {
+  if (!inside || !action) return null;
+  if (KIND_FOR[action]) return hotspotOfKind(KIND_FOR[action]);
+  const a = action.startsWith('Lecture') ? 'Lecture' : action;
+  return inside.hotspots.find(h => (h.actions || []).some(x => x === a || ACTIVITIES[x]?.tags?.includes(a))) || null;
+}
+function walkToAction(action) { const h = hotspotFor(action); if (h) walkToHotspot(h); }
+
+let autoLecture = false;
+function walkToHotspot(h) {
+  // On the other side of the card gates? Tap in (or out) at the reader on your side first.
+  const g = inside.gate;
+  if (g && !g.open && h.kind !== 'card' && h.kind !== 'cardout') {
+    const mine = inside.sideOf(player.position.z), theirs = inside.sideOf(h.z);
+    if (mine !== theirs) { afterCard = h; h = hotspotOfKind(mine === 'out' ? 'card' : 'cardout'); }
+  }
+  pendingHotspot = h; pendingPlace = null; pendingStudent = null;
+  const [x, z] = inside.toWorld(h);
+  walkTo(x, z);
+}
+
+function useHotspot(h) {
+  const place = inside.place;
+  if (h.kind === 'exit') return exitInterior();
+  const carryOn = () => { if (afterCard) { const n = afterCard; afterCard = null; setTimeout(() => walkToHotspot(n), 150); } };
+  if (h.kind === 'card' || h.kind === 'cardout') {
+    const out = h.kind === 'cardout';
+    if (inside.gate.open) return carryOn();
+    return ui.showCard({ title: `${place.name}: tap ${out ? 'out' : 'in'}`, onTap: () => ({ ok: true, text: out ? 'TAPPED OUT ✓ See you soon' : 'ACCESS GRANTED ✓ Tapped in' }) }, ok => {
+      if (!ok) { afterCard = null; return; }
+      if (out) game.tapOut(place.name); else game.tapIn(place.name);
+      inside.openGates(true, player.position.z);
+      carryOn();
+    });
+  }
+  if (h.kind === 'register') {
+    return ui.showCard({ title: 'Lecture attendance register', onTap: () => game.registerAttendance() }, ok => {
+      if (ok && autoLecture && game.currentLecture()) setTimeout(() => walkToHotspot(hotspotOfKind('seat')), 150);
+      else autoLecture = false;
+    });
+  }
+  if (h.kind === 'kiosk') return ui.showCard({ title: 'Library self-service', onTap: () => ({ ok: true, text: 'CARD READ ✓' }) }, ok => { if (ok) setTimeout(() => ui.showLibrary(), 150); });
+  if (h.kind === 'shop') return ui.showShop(h.cat);
+  if (h.kind === 'drops') return ui.showDrops();
+  if (h.kind === 'live') return goLive();
+  if (h.kind === 'tiktok') return openLink(Feeds.live?.url, Feeds.live?.on ? Feeds.live.title : 'DEGESH on TikTok', Feeds.live?.url ? 'Follow DEGESH for drops and lives.' : "DEGESH's TikTok link isn't set yet (it's added from the admin page).");
+  if (h.kind === 'show') {
+    const show = game.watchShow(place.venue);
+    if (show) { seated = false; updateMusic(); }
+    return;
+  }
+  if (h.id === 'bed' && bedSeat()) { const b = bedSeat(); if (lounging !== b) { standUp(true); return goSit(b); } return ui.showBed(); }
+  if (h.kind === 'board') return phone.open('timetable');
+  if (h.kind === 'wardrobe') return ui.showWardrobe();
+  if (h.kind === 'seat') {
+    if (game.currentLecture() && !game.isRegistered() && !game.blocked('Lecture')) {
+      autoLecture = true;
+      game.notify('Register your attendance first: tap your card on the green reader.');
+      return walkToHotspot(hotspotOfKind('register'));
+    }
+    if (autoLecture && game.currentLecture()) { autoLecture = false; if (startLecture()) return; }
+  }
+  if (h.kind === 'seat') return ui.openPlace({ ...place, name: 'Lecture Theatre 1', blurb: `Your lectures. ${game.nextLectureText()}`, actions: ['Lecture'] });
+  ui.openPlace({ ...place, name: `${place.name}: ${h.label}`, blurb: h.blurb || place.blurb, actions: h.actions });
+}
+
+function nearHotspot() {
+  if (!inside) return null;
+  for (const h of inside.hotspots) { const [x, z] = inside.toWorld(h); if (Math.hypot(player.position.x - x, player.position.z - z) < 1.5) return h; }
+  return null;
+}
+
+// A real lecture: you sit down, the slides play on the projector, then a quick question.
+function startLecture(seatAt = null) {
+  if (game.blocked('Lecture')) return false; // the menu shows why
+  if (!game.isRegistered()) {
+    ui.close();
+    autoLecture = true;
+    game.notify('Register your attendance first: tap your card on the green reader.');
+    walkToHotspot(hotspotOfKind('register'));
+    return true;
+  }
+  const lec = game.currentLecture();
+  const sets = LECTURE_CONTENT[lec.module] || LECTURE_CONTENT['Intro to Uni Life'];
+  const content = sets[Math.floor(Math.random() * sets.length)];
+  const late = game.s.hour > lec.start + 0.25;
+  ui.close();
+  const [sx, sz] = seatAt ? [seatAt.x, seatAt.z] : inside.seats[0];
+  path = [];
+  player.position.set(inside.ox + sx, 0, sz);
+  player.rotation.y = Math.PI;
+  player.sitting = true; seated = true;
+  inside.slides.draw(lec.module, [content.slides[0]]);
+  if (late) game.notify('You walked in late. The lecturer gives you a look.', 'bad');
+  ui.showLecture({ module: lec.module, slides: content.slides, q: content.q, a: content.a, late, onSlide: t => inside.slides.draw(lec.module, [t]) }, correct => {
+    game.doActivity('Lecture');
+    if (correct) { game.change('grades', 2, true); game.notify('You got the question right. Bonus Grades +2', 'good'); game.emit('changed'); }
+    inside.slides.draw('Lecture Theatre 1', ["That's all for today", 'Remember your coursework deadlines']);
+    player.sitting = false; seated = false;
+    player.position.set(inside.ox, 0, -0.2);
+  });
+  return true;
+}
+
+
+// ---------- Snap camera: renders the scene from a phone camera into a small canvas ----------
+const snapCam = new THREE.PerspectiveCamera(62, 0.75, 0.1, 400);
+function takeSnap(target, o) {
+  const w = target.width, h = target.height, dom = renderer.domElement, pr = renderer.getPixelRatio();
+  const p = player.position, yaw = player.rotation.y;
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  const head = player.sitting ? 1.15 : (game.s?.riding ? 1.75 : 1.6);
+  if (o.selfie) {
+    snapCam.fov = 62;
+    snapCam.position.set(p.x + fx * 1.75 + rx * 0.35, head + 0.25, p.z + fz * 1.75 + rz * 0.35);
+    snapCam.lookAt(p.x + rx * 0.05, head - 0.15, p.z + rz * 0.05);
+  } else {
+    snapCam.fov = 58;
+    snapCam.position.set(p.x + fx * 0.45, head, p.z + fz * 0.45);
+    snapCam.lookAt(p.x + fx * 10, head - 0.8, p.z + fz * 10);
+  }
+  // fit the render into the corner of the canvas, small and cheap
+  const k = Math.min(1, (dom.width - 2) / w, (dom.height - 2) / h);
+  const rw = Math.floor(w * k), rh = Math.floor(h * k);
+  snapCam.aspect = rw / rh; snapCam.updateProjectionMatrix();
+  const hide = [marker, ring, gpsLine, dashLine, nameTag].filter(Boolean);
+  const was = hide.map(m => m.visible);
+  hide.forEach(m => { m.visible = false; });
+  const playerWas = player.visible;
+  if (!o.selfie) player.visible = false;
+  renderer.setViewport(0, 0, rw / pr, rh / pr);
+  renderer.render(scene, snapCam);
+  const ctx = target.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(dom, 0, dom.height - rh, rw, rh, 0, 0, w, h);
+  renderer.setViewport(0, 0, dom.width / pr, dom.height / pr);
+  hide.forEach((m, i) => { m.visible = was[i]; });
+  player.visible = playerWas;
+  renderer.render(scene, camera);
+  applyFilter(ctx, w, h, o.filter);
+  decorate(ctx, w, h, { sticker: o.sticker, caption: o.caption, place: o.place });
+}
+
+// ---------- FoodDash deliveries ----------
+const FOODS = [
+  { from: 'jollof', icon: '🥧', food: ['Pie, mash & liquor', 'Steak & ale pie', 'Pie & chips', 'Sausage roll x3'] },
+  { from: 'chicken', icon: '🍗', food: ['6 wings & chips', 'Chicken burger meal', 'Family bucket', 'Peri-peri wrap'] },
+  { from: 'wok', icon: '🍜', food: ['Chow mein', 'Sweet & sour chicken', 'Egg fried rice x2', 'Katsu curry'] },
+];
+let job = null, orders = [], ordersHour = -1;
+const jobEl = document.getElementById('job');
+const dashMarker = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 4), new THREE.MeshLambertMaterial({ color: '#39d98a', emissive: '#1b8a52', emissiveIntensity: 0.7 }));
+dashMarker.rotation.x = Math.PI; dashMarker.visible = false;
+scene.add(dashMarker);
+const dashMat = new THREE.LineDashedMaterial({ color: '#39d98a', dashSize: 0.9, gapSize: 0.5, transparent: true, opacity: 0.9 });
+let dashLine = null, dashRouteT = 0;
+function dashOrders() {
+  const key = game.s.day * 100 + Math.floor(game.s.hour);
+  if (key !== ordersHour) {
+    ordersHour = key;
+    orders = [0, 1, 2].map(() => {
+      const r = FOODS[Math.floor(Math.random() * FOODS.length)];
+      const from = PLACES.find(p => p.id === r.from);
+      const to = ADDRESSES[Math.floor(Math.random() * ADDRESSES.length)];
+      const dist = Math.round(Math.hypot(from.door[0] - to.x, from.door[1] - to.z) * 1.3 + Math.hypot(player.position.x - from.door[0], player.position.z - from.door[1]) * 0.3);
+      const pay = Math.min(3000, 350 + Math.round(dist * 6 / 10) * 10);
+      return { icon: r.icon, food: r.food[Math.floor(Math.random() * r.food.length)], from, to, dist, pay, time: 25 + dist / 2.2 };
+    });
+  }
+  return orders;
+}
+function startDelivery(o) {
+  if (job) { game.notify('Finish your current order first.', 'bad'); return false; }
+  if (game.s.stats.energy < 8) { game.notify('Too tired to deliver. Rest first.', 'bad'); return false; }
+  const left = 25000 - (game.s.incomeToday.Delivery || 0);
+  if (left < o.pay) { game.notify("You've hit today's FoodDash limit. Come back tomorrow.", 'bad'); return false; }
+  orders = orders.filter(x => x !== o);
+  // bike/scooter/car make it easier; on foot you get a bit more time
+  const t = o.time * (game.s.riding ? 1 : 1.6);
+  job = { ...o, stage: 'pickup', left: t + Math.hypot(player.position.x - o.from.door[0], player.position.z - o.from.door[1]) / (game.s.riding ? 6 : 3), total: t };
+  if (inside) exitInterior();
+  sfx.action();
+  game.notify(`🛵 New FoodDash order: pick up ${o.food} at ${o.from.name}.`, 'mission');
+  cloud.log('dash_start', { pay: o.pay });
+  return true;
+}
+function endDelivery(ok, msg) {
+  if (!job) return;
+  if (ok) {
+    const tip = job.left > job.total * 0.45 ? Math.min(400, Math.round(job.pay * 0.3 / 10) * 10) : 0;
+    game.apply('Delivery', job.pay + tip, `FoodDash: ${job.food}`);
+    game.s.flags.dashDone = (game.s.flags.dashDone || 0) + 1;
+    game.change('energy', -5, true); game.change('rep', 1, true);
+    game.notify(`Delivered to ${job.to.name}! +${fmtMoney(job.pay)}${tip ? ` and a ${fmtMoney(tip)} tip 🙌` : ''}`, 'money');
+    game.completed('Delivery');
+    cloud.log('dash_done', { pay: job.pay, tip });
+  } else game.notify(msg, 'bad');
+  job = null;
+  jobEl.classList.add('hidden');
+  dashMarker.visible = false;
+  if (dashLine) { scene.remove(dashLine); dashLine.geometry.dispose(); dashLine = null; }
+  game.emit('changed');
+}
+const fmtMoney = p => '£' + (p / 100).toFixed(2);
+function jobTarget() { return job.stage === 'pickup' ? [job.from.door[0], job.from.door[1]] : [job.to.x, job.to.z]; }
+function updateDelivery(dt, now) {
+  if (!job) return;
+  if (!sheetOpen) job.left -= dt;
+  const [tx, tz] = jobTarget();
+  dashMarker.visible = !inside;
+  dashMarker.position.set(tx, 3.8 + Math.sin(now / 250) * 0.25, tz);
+  dashMarker.rotation.y += dt * 3;
+  const d = Math.hypot(player.position.x - tx, player.position.z - tz);
+  if (!inside && d < (game.s.riding === 'car' ? 4 : 2.8)) {
+    if (job.stage === 'pickup') {
+      job.stage = 'drop';
+      job.left += 4;
+      sfx.moneyIn();
+      game.notify(`Picked up ${job.food}. Now deliver to ${job.to.name}.`, 'mission');
+      dashRouteT = 0;
+    } else return endDelivery(true);
+  }
+  if (job.left <= 0) return endDelivery(false, `Too late! The customer at ${job.to.name} cancelled.`);
+  // route line, recomputed every second
+  dashRouteT -= dt;
+  if (dashRouteT <= 0 && !inside) {
+    dashRouteT = 1;
+    const route = findPath(world, [player.position.x, player.position.z], [tx, tz]);
+    if (dashLine) { scene.remove(dashLine); dashLine.geometry.dispose(); dashLine = null; }
+    if (route && route.length) {
+      const pts = [new THREE.Vector3(player.position.x, 0.18, player.position.z), ...route.map(([x, z]) => new THREE.Vector3(x, 0.18, z))];
+      dashLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), dashMat);
+      dashLine.computeLineDistances();
+      scene.add(dashLine);
+    }
+  }
+  const secs = Math.max(0, Math.ceil(job.left));
+  jobEl.classList.remove('hidden');
+  jobEl.classList.toggle('late', secs < 15);
+  jobEl.innerHTML = `🛵 ${job.stage === 'pickup' ? `Pick up at <b>${job.from.name}</b>` : `Deliver to <b>${job.to.name}</b>`} · ${Math.round(d)} m<br><span class="t">${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span> · ${fmtMoney(job.pay)}`;
+}
+jobEl.addEventListener('click', () => { if (job && !game.s.riding) { const [x, z] = jobTarget(); if (inside) exitInterior(); walkTo(x, z); } });
+
+// ---------- billboards, street life, going live ----------
+const billboards = new Billboards(scene, () => billboardSlides());
+Feeds.on(() => { billboards.refresh(); phone.refresh(); });
+game.on('ads', () => { billboards.refresh(); syncAd(); });
+function syncAd() { const a = game.state ? game.activeAds[game.activeAds.length - 1] : null; net?.updateAd(a ? { text: a.text, colour: a.colour } : null); }
+function billboardSlides() {
+  const out = [];
+  const up = Feeds.upcoming;
+  if (up) out.push({ kind: 'drop', drop: up, upcoming: true, countdown: 'DROPS ' + countdown(up.releaseAt).toUpperCase(), link: up.url });
+  for (const d of Feeds.released.slice(0, 3)) out.push({ kind: 'drop', drop: d, link: d.url });
+  if (Feeds.live?.on && Feeds.live.url) out.push({ kind: 'live', title: Feeds.live.title, link: Feeds.live.url }, { kind: 'live', title: Feeds.live.title, link: Feeds.live.url });
+  if (game.state) {
+    const next = game.showsOnSale()[0];
+    if (next) out.push({ kind: 'show', show: next.show, when: next.label + ' 20:00', venue: next.show.venue === 'arena' ? 'Westway Arena' : 'Laugh Factory' });
+    for (const a of game.activeAds) out.push({ kind: 'player', headline: a.text, colour: a.colour, by: a.by });
+  }
+  for (const a of Feeds.ads) out.push({ ...a, kind: 'sponsor' });
+  if (net) for (const a of net.ads.values()) out.push({ kind: 'player', headline: a.text, colour: a.colour, by: a.by, online: true });
+  out.push(
+    { kind: 'house', icon: '🛵', title: 'FoodDash', sub: 'Deliver food around the city. Fast drops get tips.', foot: 'Open the FoodDash app', colour: '#e0262f' },
+    { kind: 'house', icon: '📢', title: 'Your ad here', sub: 'Put your name on every billboard in the city.', foot: 'AdSpace Agency · Eastside', colour: '#121214' },
+    { kind: 'house', icon: '🏷️', title: 'Advertise your brand', sub: 'Real brands on every billboard, from £15 a week.', foot: 'Tap · Freshers Ads Manager', colour: '#2747ff' },
+    { kind: 'house', icon: '🪩', title: 'Six clubs. Six sounds.', sub: 'Afrobeats, Grime, Dancehall, Bhangra, House, Jazz.', foot: 'Open 20:00 to 04:00', colour: '#4b1fff' },
+    { kind: 'house', icon: '🏷️', title: 'Find the DGH tags', sub: '20 DEGESH tags are hidden around the map.', foot: 'Find all 20 for the Gold Tag tracksuit', colour: '#1a38d9' },
+  );
+  return out;
+}
+function openLink(url, title, blurb) {
+  const w = ui.open(`<h2>${title || 'Open link'}</h2><p class="sub">${blurb || ''}</p>${url ? `<a class="reallink" href="${url}" target="_blank" rel="noopener" id="lnk">Open ${new URL(url).hostname.replace('www.', '')} ↗</a>` : ''}<button class="ghost" id="xClose">Close</button>`);
+  w.querySelector('#xClose').onclick = () => ui.close();
+  w.querySelector('#lnk')?.addEventListener('click', () => setTimeout(() => ui.close(), 300));
+}
+function tapBillboard(b) {
+  const s = b.slide;
+  if (!s) return;
+  if (s.kind === 'drop') return ui.showDrops();
+  if (s.kind === 'live') return openLink(s.link, '🔴 ' + (s.title || 'DEGESH is live'), 'Watch the DEGESH live on TikTok.');
+  if (s.kind === 'sponsor') return openLink(s.link, s.brand || 'Sponsor', s.headline);
+  if (s.kind === 'show') return ui.showBoxOffice();
+  if (s.kind === 'player') return game.notify(`📢 Ad by ${s.by}. Book your own at the AdSpace Agency in Eastside.`);
+  if (s.title === 'FoodDash') return phone.open('fooddash');
+  if (s.title === 'Your ad here') return walkToPlace(PLACES.find(p => p.id === 'adagency'));
+  if (s.title === 'Advertise your brand') return window.open('./ads.html', '_blank', 'noopener');
+  if (s.title?.startsWith('Six clubs')) return phone.open('nightlife');
+  return phone.open('story');
+}
+const nearbyEl = document.getElementById('nearby');
+let nearbyEvent = null;
+nearbyEl.addEventListener('click', () => { if (nearbyEvent) ui.showStreetEvent(nearbyEvent); });
+const streets = setupStreets({
+  scene, world, game, player, sfx, car, makeVehicle, makeLabel, makeCharacter, ui,
+  onNearby: e => {
+    if (e?.id !== nearbyEvent?.id || !!e !== !nearbyEl.classList.contains('hidden')) {
+      nearbyEvent = e;
+      nearbyEl.classList.toggle('hidden', !e || sheetOpen);
+      if (e) nearbyEl.textContent = `${e.icon} ${e.name} · tap to join`;
+    }
+  },
+});
+game.on('tags', () => streets.sync());
+let liveNow = null;
+function goLive() {
+  const why = game.liveBlocked();
+  if (why) return game.notify(why, 'bad');
+  if (liveNow) return;
+  const spot = inside?.id || nearPlace()?.id || 'campus';
+  const setup = game.liveSetup(spot);
+  ui.close();
+  game.notify('🔴 You are live! Shout out viewers and show your fit.', 'good');
+  liveNow = startLive({ game, sfx, setup, friends: Object.keys(game.s.friends), onEnd: (peak, gifts) => { liveNow = null; game.endLive(peak, gifts); } });
+}
+
+// ---------- sit, lie down and rest: benches, sofas, chairs, beds ----------
+let lounging = null, pendingSeat = null, restT = 0;
+const standBtn = document.getElementById('standBtn');
+standBtn.addEventListener('click', e => {
+  const a = e.target.closest('[data-l]')?.dataset.l;
+  if (a === 'up') standUp();
+  if (a === 'phone') phone.open('home');
+  if (a === 'doze') {
+    if (game.s.flags.doze === game.s.day) return game.notify('You already dozed off once today.', 'bad');
+    game.s.flags.doze = game.s.day;
+    game.advance(1); game.change('energy', 10, true); game.change('stress', -4, true); game.emit('changed');
+    game.notify('😴 You dozed off for an hour. Energy +10', 'good');
+  }
+  if (a === 'bed') ui.showBed();
+  if (a === 'sleep' || a === 'nap') bedAction(a);
+  if (a === 'bell' && busRide) { busRide.bell = true; busBarKey = ''; sfx.notify(); game.notify(`🔔 Ding! The bus will stop at ${BUS_STOPS[transit.nextStop()].name}.`); }
+  if (a === 'off') getOffBus();
+});
+function goSit(st) {
+  pendingSeat = st; pendingPlace = null; pendingStudent = null; pendingHotspot = null;
+  const fx = st.from[0] + st.ox, fz = st.from[1];
+  const d = Math.hypot(player.position.x - fx, player.position.z - fz);
+  if (d < 1.2) return arrive();
+  walkTo(fx, fz);
+  // No clear path (furniture in the way)? Try walking up to the seat itself, and if that fails too, just sit.
+  if (!path.length) walkTo(st.x + st.ox, st.z);
+  if (!path.length) { pendingSeat = null; fadeTo(() => sitOn(st)); }
+  seatT = performance.now();
+}
+let seatT = 0;
+/** Quick dip to black and back (for sitting down where you can't walk, falling asleep, waking up). */
+function fadeTo(mid, hold = 250) {
+  const f = document.getElementById('dip');
+  if (!f) { mid(); return; }
+  f.classList.add('on');
+  setTimeout(() => { mid(); setTimeout(() => f.classList.remove('on'), hold); }, 280);
+}
+function sitOn(st) {
+  path = [];
+  if (st.lecture && inside?.id === 'lecture' && game.currentLecture() && !game.blocked('Lecture')) {
+    if (!game.isRegistered()) { autoLecture = true; game.notify('Register your attendance first: tap your card on the green reader.'); return walkToHotspot(hotspotOfKind('register')); }
+    if (startLecture(st)) return;
+  }
+  player.position.set(st.x + st.ox, 0, st.z);
+  player.rotation.y = st.face;
+  player.sitting = false; player.lying = false;
+  if (st.kind === 'bed') { player.lying = true; player.lieY = st.lieY || 0.85; } else { player.sitting = true; player.seatY = st.seatY ?? (st.kind === 'bench' ? 0.02 : 0); }
+  lounging = st; restT = 0;
+  document.body.classList.add('lounging'); if (nameTag) nameTag.visible = false;
+  standBtn.classList.remove('hidden');
+  renderLoungeBar();
+  sfx.tap();
+  if (st.kind === 'bed') game.notify(game.canSleep() ? 'You got into bed. Tap 😴 Sleep to sleep until morning.' : 'You lay down on your bed. Resting brings your Energy back.');
+  else game.notify(`You sat down on ${st.label}. Resting slowly brings your Energy back.`);
+}
+function renderLoungeBar() {
+  const st = lounging; if (!st) return;
+  if (st.kind === 'bed') {
+    const why = game.canSleep();
+    standBtn.innerHTML = `<button data-l="sleep" class="${why ? 'dim' : 'gold'}">😴 Sleep</button><button data-l="nap">💤 Nap 1h</button><button data-l="phone">📱</button><button data-l="up" class="up">🛏️ Get up</button>`;
+  } else standBtn.innerHTML = '<button data-l="doze">😴 Doze</button><button data-l="phone">📱 Phone</button><button data-l="up" class="up">🧍 Stand up</button>';
+}
+function standUp(silent = false) {
+  if (!lounging) return;
+  const st = lounging;
+  lounging = null;
+  player.sitting = false; player.lying = false; player.seatY = 0;
+  document.body.classList.remove('lounging'); if (nameTag) nameTag.visible = true;
+  if (!silent || inside) player.position.set(st.from[0] + st.ox, 0, st.from[1]);
+  standBtn.classList.add('hidden');
+}
+function updateRest(dt) {
+  if (!lounging || !game.state || sheetOpen || game.paused) return;
+  restT += dt;
+  if (restT > 6) { restT = 0; game.change('energy', lounging.kind === 'bed' ? 2 : 1, true); game.change('stress', -1, true); game.emit('changed'); }
+}
+const tmpV = new THREE.Vector3();
+function bubble(char, text) {
+  if (!char) return;
+  if (char.userData.bubble) char.remove(char.userData.bubble);
+  const b = makeLabel(text, { bg: 'rgba(255,255,255,0.94)', fg: '#111', size: 30, maxWidth: 440 });
+  b.position.y = 2.8; char.add(b); char.userData.bubble = b;
+  clearTimeout(char.userData.bubbleT);
+  char.userData.bubbleT = setTimeout(() => { char.remove(b); if (char.userData.bubble === b) char.userData.bubble = null; }, 5000);
+}
+/** You walked up to someone: they stop, face you, and you get the talk menu. */
+// ---------- hanging out: a friend walks around with you for a few hours ----------
+let lastPerson = null, companion = null;
+game.on('hangout', name => {
+  if (!lastPerson || lastPerson.name !== name) return;
+  endHangout(true);
+  const c = lastPerson.char || lastPerson.c;
+  companion = { p: lastPerson, c, name, until: game.s.day * 24 + game.s.hour + 3, visited: new Set() };
+  companion.p.talkUntil = Infinity; companion.p.following = true;
+  companion.tag = makeLabel(`👥 ${name}`, { size: 24, bg: 'rgba(57,217,138,0.92)', fg: '#06210f' });
+  companion.tag.position.y = 2.45; c.add(companion.tag);
+  ui.close();
+});
+function endHangout(silent = false) {
+  if (!companion) return;
+  const k = companion;
+  companion = null;
+  k.c.remove(k.tag);
+  k.p.talkUntil = 0; k.p.following = false;
+  if ('path' in k.p) k.p.path = [];
+  if (!silent) { game.s.friends[k.name] = Math.min(100, (game.s.friends[k.name] || 0) + 5); game.notify(`👋 ${k.name} heads off. Great day out. Friendship +5`, 'good'); game.emit('changed'); }
+}
+function updateCompanion(dt) {
+  if (!companion || !game.state) return;
+  if (game.s.day * 24 + game.s.hour > companion.until) return endHangout();
+  if (inside) return; // they wait outside
+  const c = companion.c, p = player.position;
+  const back = new THREE.Vector3(-Math.sin(player.rotation.y), 0, -Math.cos(player.rotation.y)).multiplyScalar(1.6);
+  const tx = p.x + back.x + Math.cos(player.rotation.y) * 0.9, tz = p.z + back.z - Math.sin(player.rotation.y) * 0.9;
+  const dx = tx - c.position.x, dz = tz - c.position.z, d = Math.hypot(dx, dz);
+  let sp = 0;
+  if (d > 25) { c.position.set(tx, 0, tz); }
+  else if (d > 0.3) {
+    sp = Math.min(game.s.riding ? 14 : 9, Math.max(2, d * 2.2));
+    const st = Math.min(d, sp * dt);
+    c.position.x += dx / d * st; c.position.z += dz / d * st;
+    c.rotation.y = lerpAngle(c.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 10));
+  } else c.rotation.y = lerpAngle(c.rotation.y, player.rotation.y, Math.min(1, dt * 4));
+  c.visible = true;
+  c.animate(dt, d > 0.3 ? sp : 0);
+}
+function companionVisit(place) {
+  if (!companion || companion.visited.has(place.id)) return;
+  companion.visited.add(place.id);
+  game.s.friends[companion.name] = Math.min(100, (game.s.friends[companion.name] || 0) + 3);
+  if (place.club || place.venue) game.change('rep', 2, true);
+  game.notify(`👥 ${companion.name} came to ${place.name} with you. Friendship +3`, 'good');
+  game.emit('changed');
+}
+function meetPerson(p) {
+  lastPerson = p;
+  p.talkUntil = performance.now() + 120000;
+  const c = p.char || p.c;
+  const wp = c.getWorldPosition(tmpV);
+  player.rotation.y = Math.atan2(wp.x - player.position.x, wp.z - player.position.z);
+  if (!inside) c.lookAt(player.position.x, 0, player.position.z);
+  const where = inside?.place?.club ? 'club' : inside ? 'inside' : 'campus';
+  p.colour = p.char ? '#2747ff' : '#8a3dff';
+  ui.showPerson(p, where);
+}
+/** Your bed in this room, if there is one. */
+function bedSeat() { return inside?.seatMeshes.map(m => m.userData.seat).find(s => s.kind === 'bed') || null; }
+function bedAction(kind) {
+  if (kind === 'sleep') {
+    const why = game.canSleep();
+    if (why) { ui.close(); return game.notify(why, 'bad'); }
+    ui.close();
+    const bed = !lounging || lounging.kind !== 'bed' ? bedSeat() : null;
+    document.body.classList.add('asleep');
+    fadeTo(() => { if (bed) { standUp(true); sitOn(bed); } game.sleep(); renderLoungeBar(); }, 1400);
+    setTimeout(() => document.body.classList.remove('asleep'), 2200);
+    return;
+  }
+  if (kind === 'nap') {
+    if (game.s.flags.nap === game.s.day) return game.notify('You already napped today.', 'bad');
+    game.s.flags.nap = game.s.day;
+    game.advance(1); game.change('energy', 18, true); game.change('stress', -6, true); game.emit('changed');
+    ui.close();
+    return fadeTo(() => game.notify('😴 Power nap. Energy +18', 'good'), 700);
+  }
+  ui.close();
+}
+
+// ---------- your home, the big map, GPS waypoints and cabs ----------
+/** Where you are on the map (the building's door while you're inside one). */
+function herePos() { return inside ? [inside.place.door[0], inside.place.door[1]] : [player.position.x, player.position.z]; }
+function homePlace() { return PLACES.find(p => p.id === (['halls', 'tower', 'vichouse'][game.s?.housing || 0])) || PLACES[0]; }
+document.getElementById('bHome').addEventListener('click', () => { if (!game.state || sheetOpen) return; goHome(); });
+function goHome() {
+  const h = homePlace();
+  if (inside?.id === h.id) return game.notify("You're home.");
+  const [hx, hz] = herePos(), d = Math.hypot(hx - h.door[0], hz - h.door[1]);
+  if (d > 70) return bigmap.open(h.door) || bigmap.pick(h);
+  walkToPlace(h);
+}
+let waypoint = null, wpLine = null, wpT = 0;
+const wpMat = new THREE.LineDashedMaterial({ color: '#b07cff', dashSize: 0.9, gapSize: 0.5, transparent: true, opacity: 0.95 });
+function setWaypoint(t) {
+  waypoint = Array.isArray(t) ? [t[0], t[1]] : [t.door[0], t.door[1]];
+  waypoint.name = Array.isArray(t) ? 'your pin' : t.name;
+  wpT = 0;
+  game.notify(`📍 GPS set to ${waypoint.name}. Follow the purple line.`);
+}
+function updateWaypoint(dt) {
+  if (!waypoint) return;
+  const d = Math.hypot(player.position.x - waypoint[0], player.position.z - waypoint[1]);
+  if (d < 5) { game.notify(`📍 You've arrived at ${waypoint.name}.`); waypoint = null; }
+  wpT -= dt;
+  if (wpT > 0 && waypoint) return;
+  wpT = 1;
+  if (wpLine) { scene.remove(wpLine); wpLine.geometry.dispose(); wpLine = null; }
+  if (!waypoint || inside) return;
+  const route = findPath(world, [player.position.x, player.position.z], waypoint);
+  if (!route?.length) return;
+  const pts = [new THREE.Vector3(player.position.x, 0.2, player.position.z), ...route.map(([x, z]) => new THREE.Vector3(x, 0.2, z))];
+  wpLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wpMat);
+  wpLine.computeLineDistances();
+  scene.add(wpLine);
+}
+const fadeEl = document.getElementById('fade');
+function takeCab(t) {
+  const at = Array.isArray(t) ? t : t.door, name = Array.isArray(t) ? 'your pin' : t.name;
+  if (game.s.riding === 'car') return game.notify("You're driving. Set the GPS and drive there yourself.", 'bad');
+  const q = game.cabQuote(herePos(), at);
+  if (!game.canAfford(q.price)) return game.notify(`The cab is ${fmtMoney(q.price)}. You can't afford it.`, 'bad');
+  if (game.s.riding) game.toggleRide();
+  fadeEl.innerHTML = `<div>🚕<b>Riding to ${name}</b><small>${q.metres} m · ${fmtMoney(q.price)}</small></div>`;
+  fadeEl.classList.remove('hidden');
+  sfx.action();
+  setTimeout(() => {
+    if (inside) exitInterior();
+    if (!game.takeCab(q, name)) { fadeEl.classList.add('hidden'); return; }
+    const out = Array.isArray(t) ? 0 : (t.door[1] > t.z ? 1.2 : -1.2);
+    player.position.set(at[0], 0, at[1] + out);
+    path = []; pendingPlace = null; waypoint = null;
+    cam.target.copy(player.position);
+    setTimeout(() => fadeEl.classList.add('hidden'), 500);
+  }, 1300);
+}
+/** Ride the Tube: tap your Oyster at the barrier, then you come out at the other station. */
+function etaText(sec) { return sec <= 6 ? 'due now' : `in ${Math.max(1, Math.ceil(sec / 20))} min`; }
+const TRAIN_IN = 9;
+let tubeWait = null;
+function tubeTo(id) {
+  const to = PLACES.find(p => p.id === id);
+  if (!to) return;
+  const from = nearestTube();
+  const first = !game.s.flags.oyster, fare = 280;
+  if (first) { if (!game.apply('Transport', 500, 'Oyster card')) return game.notify("You can't afford an Oyster card.", 'bad'); game.s.flags.oyster = true; game.notify('🟦 You got an Oyster card. Tap in and out at the barriers.', 'good'); }
+  ui.showCard({ title: `Tap your Oyster: Central line to ${to.name}`, oyster: true, onTap: () => {
+    if (!game.apply('Transport', fare, `Tube to ${to.name}`)) return { ok: false, text: 'SEEK ASSISTANCE · not enough credit' };
+    return { ok: true, text: `GO ✓ £2.80 · ${to.name}` };
+  } }, ok => {
+    if (!ok) return;
+    if (game.s.riding) game.toggleRide();
+    if (from?.id === 'station') {
+      // Ealing Broadway: you can see the train. Board if it's in, otherwise wait on the platform.
+      const t = transit.trainState();
+      if (t.phase === 'platform' && t.left > 3) return rideTube(to, t.left < 8 ? 'Doors closing! You jumped on.' : 'You found a seat.');
+      tubeWait = to;
+      player.position.set(-50, 0, -4.6); path = [];
+      const eta = t.phase === 'platform' ? t.left + 44 : t.phase === 'arriving' ? t.eta : t.eta + TRAIN_IN;
+      return game.notify(`🚇 Next train to ${to.name} ${etaText(eta)}. Wait here; it pulls in on Platform 1.`, 'info');
+    }
+    const wait = transit.tubeEta(from?.name.replace(' ⊖', '') || '', 'E');
+    rideTube(to, `Train ${etaText(wait)}… on board.`, wait);
+  });
+}
+function updateTubeWait() {
+  if (!tubeWait || sheetOpen) return;
+  const t = transit.trainState();
+  if (t.phase === 'platform' && t.left > 2) { const to = tubeWait; tubeWait = null; sfx.notify(); rideTube(to, 'The train pulled in. You found a seat.'); }
+}
+function rideTube(to, line = 'Mind the gap', waitSec = 0) {
+  fadeEl.innerHTML = `<div>🚇<b>Central line to ${to.name}</b><small>${line}</small></div>`;
+  fadeEl.classList.remove('hidden');
+  sfx.action();
+  setTimeout(() => {
+    if (inside) exitInterior();
+    game.advance(0.2 + waitSec / 1800 + (regionOf(to.door[0], to.door[1]) === 'ma' ? 0.25 : 0));
+    player.position.set(to.door[0], 0, to.door[1] - 1.4);
+    path = []; pendingPlace = null; cam.target.copy(player.position);
+    game.completed('Tube'); game.emit('changed');
+    setTimeout(() => fadeEl.classList.add('hidden'), 500);
+  }, 1600);
+}
+
+// ---------- the 207 bus: wait at the stop, tap on, sit on the top deck, ring the bell ----------
+let busRide = null, pendingBus = false, busBarKey = '';
+function ride207() {
+  ui.close();
+  const B = transit.bus;
+  if (B.wait > 0 && B.at === 'campus') return tapBus();
+  const stop = BUS_STOPS.campus.out;
+  walkTo(stop[0], stop[1]);
+  game.notify(`🚌 The next 207 is ${etaText(transit.busEta('campus'))}. Wait at the stop and tap the bus when it pulls in.`, 'info');
+}
+function tapBus() {
+  const B = transit.bus, bp = transit.busMesh.position;
+  if (!(B.wait > 0 && B.at)) {
+    const near = Object.entries(BUS_STOPS).sort((a, b) => Math.hypot(player.position.x - a[1].out[0], player.position.z - a[1].out[1]) - Math.hypot(player.position.x - b[1].out[0], player.position.z - b[1].out[1]))[0];
+    return game.notify(`The 207 is between stops. Next at ${near[1].name} ${etaText(transit.busEta(near[0]))}.`, 'info');
+  }
+  if (Math.hypot(player.position.x - bp.x, player.position.z - bp.z) < 8) return boardBus();
+  const st = BUS_STOPS[B.at].out;
+  pendingBus = true; pendingSeat = null; pendingPlace = null; pendingStudent = null;
+  walkTo(st[0], st[1]);
+}
+function boardBus() {
+  const B = transit.bus;
+  if (busRide || !(B.wait > 0 && B.at)) return;
+  B.wait = Math.max(B.wait, 4); // the driver waits while you tap on
+  ui.showCard({ title: 'Tap on: 207 bus', oyster: !!game.s.flags.oyster, onTap: () => {
+    if (!game.apply('Transport', 175, '207 bus')) return { ok: false, text: 'Card declined' };
+    return { ok: true, text: '✓ £1.75 · Hold on tight' };
+  } }, ok => {
+    if (!ok) return;
+    if (game.s.riding) game.toggleRide();
+    standUp(true);
+    path = []; pendingPlace = null; pendingStudent = null;
+    busRide = { from: B.at, bell: false, left: false };
+    transit.setGhost(true);
+    player.sitting = true;
+    if (nameTag) nameTag.visible = false;
+    document.body.classList.add('lounging');
+    standBtn.classList.remove('hidden');
+    busBarKey = '';
+    sfx.action();
+    game.notify(`🚌 You're on the top deck of the 207. Next stop: ${BUS_STOPS[transit.nextStop()].name}. Ring the bell to get off.`, 'good');
+    game.completed('Bus');
+  });
+}
+function renderBusBar() {
+  const B = transit.bus, atStop = B.wait > 0 && B.at;
+  const key = `${atStop}|${busRide.bell}|${B.at}`;
+  if (key === busBarKey) return;
+  busBarKey = key;
+  standBtn.innerHTML = atStop
+    ? `<button data-l="off" class="up">🚪 Get off at ${BUS_STOPS[B.at].name}</button><button data-l="phone">📱</button>`
+    : `<button data-l="bell" class="${busRide.bell ? 'gold' : ''}">${busRide.bell ? '🔔 Bus stopping' : '🔔 Ring the bell'}</button><button data-l="phone">📱 Phone</button><span class="nextstop">Next: ${BUS_STOPS[transit.nextStop()].name}</span>`;
+}
+function updateBusRide() {
+  if (!busRide) return;
+  const [x, y, z] = transit.seatPos(0);
+  player.position.set(x, y, z);
+  player.rotation.y = transit.bus.heading + Math.PI / 2;
+  renderBusBar();
+}
+function getOffBus() {
+  const B = transit.bus;
+  if (!busRide) return;
+  const at = B.at || transit.nextStop();
+  busRide = null;
+  transit.setGhost(false);
+  player.sitting = false;
+  if (nameTag) nameTag.visible = true;
+  document.body.classList.remove('lounging');
+  standBtn.classList.add('hidden');
+  const out = BUS_STOPS[at].out;
+  player.position.set(out[0], 0, out[1]);
+  cam.target.copy(player.position);
+  game.notify(`You got off the 207 at ${BUS_STOPS[at].name}.`);
+}
+transit.update.onStop = id => {
+  if (!busRide) return;
+  sfx.notify();
+  if (busRide.bell) { busRide.bell = false; setTimeout(getOffBus, 900); return; }
+  game.notify(`🚌 ${BUS_STOPS[id].name}. Tap 🚪 Get off, or stay on.`);
+};
+
+const bigmap = new BigMap({
+  player, game, home: () => homePlace(),
+  waypoint: () => waypoint,
+  here: () => herePos(),
+  quote: at => ({ price: fmtMoney(game.cabQuote(herePos(), at).price) }),
+  onWalk: t => { if (Array.isArray(t)) { if (inside) exitInterior(); walkTo(t[0], t[1]); } else walkToPlace(t); },
+  onWaypoint: t => setWaypoint(t),
+  onCab: t => takeCab(t),
+  onTube: () => { const st = nearestTube(); if (st) walkToPlace(st); },
+  extras: (g, X, Z) => {
+    if (job) { const [tx, tz] = jobTarget(); g.fillStyle = '#39d98a'; g.beginPath(); g.arc(X(tx), Z(tz), 7, 0, 7); g.fill(); }
+    const e = streets.event(); if (e) { g.font = '18px sans-serif'; g.fillText(e.icon, X(e.at[0]), Z(e.at[1])); }
+    if (marker.visible && marker.userData.pos && !inside) { const p = marker.userData.pos; g.fillStyle = '#ffcf3d'; g.fillRect(X(p[0]) - 6, Z(p[1]) - 6, 12, 12); }
+  },
+});
+
+// ---------- international students arrive with a suitcase ----------
+let suitcase = null;
+function syncSuitcase() {
+  const need = game.state && game.intl && !game.s.flags.unpacked;
+  if (need && !suitcase) {
+    suitcase = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.24), new THREE.MeshLambertMaterial({ color: '#c8102e' })); b.position.y = 0.36; b.castShadow = true; suitcase.add(b);
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.5, 0.04), new THREE.MeshLambertMaterial({ color: '#222' })); h.position.set(0, 0.9, 0); suitcase.add(h);
+    suitcase.position.set(0.42, 0, -0.35);
+    player.add(suitcase);
+  }
+  if (!need && suitcase) { player.remove(suitcase); suitcase = null; }
+}
+
+// ---------- movement ----------
+let path = [];
+let pendingPlace = null, pendingStudent = null;
+const keys = new Set();
+let stepTimer = 0;
+
+// GPS: a gold line along your route on the ground.
+const gpsMat = new THREE.LineDashedMaterial({ color: '#ffcf3d', dashSize: 0.8, gapSize: 0.5, transparent: true, opacity: 0.9 });
+let gpsLine = null;
+function drawGps() {
+  if (gpsLine) { scene.remove(gpsLine); gpsLine.geometry.dispose(); gpsLine = null; }
+  if (path.length < 2 || pathLength() < 10) return;
+  const pts = [new THREE.Vector3(player.position.x, 0.15, player.position.z), ...path.map(([x, z]) => new THREE.Vector3(x, 0.15, z))];
+  gpsLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gpsMat);
+  gpsLine.computeLineDistances();
+  scene.add(gpsLine);
+}
+let gpsLen = 0;
+function updateGps() {
+  if (gpsLine && (!path.length || inside)) { scene.remove(gpsLine); gpsLine = null; }
+  if (path.length !== gpsLen) { gpsLen = path.length; if (!inside) drawGps(); }
+}
+function walkTo(x, z) {
+  const p = findPath(W(), [player.position.x, player.position.z], [x, z]);
+  path = p || [];
+  ring.position.set(x, 0.1, z); ring.material.opacity = 1;
+}
+let pendingAction = null;
+function nearestTube() {
+  const [x, z] = herePos(), mine = regionOf(x, z);
+  let best = null, bd = 1e9;
+  for (const p of PLACES) if ((p.tube || p.id === 'station') && regionOf(p.door[0], p.door[1]) === mine) { const d = Math.hypot(x - p.door[0], z - p.door[1]); if (d < bd) { bd = d; best = p; } }
+  return best;
+}
+function walkToPlace(place, action = null) {
+  const [hx, hz] = herePos();
+  if (regionOf(hx, hz) !== regionOf(place.door[0], place.door[1])) {
+    const st = nearestTube();
+    game.notify(`${place.name} is across London. Take the Tube (Central line)${st ? ` from ${st.name}` : ''}, or a cab.`, 'info');
+    if (st && !(inside && inside.id === st.id)) { place = st; action = null; } else return;
+  }
+  if (inside) {
+    if (inside.id === place.id) { if (action) walkToAction(action); else game.notify(`You're already in the ${place.name}.`); return; }
+    exitInterior();
+  }
+  pendingPlace = place; pendingStudent = null; pendingAction = action;
+  walkTo(place.door[0], place.door[1] + (place.door[1] > place.z ? 0.6 : -0.6));
+}
+function goInside(place, action = null) {
+  if (WALK_IN.includes(place.id)) enterInterior(place, action);
+  else ui.openPlace(place);
+}
+
+function nearPlace() {
+  for (const p of PLACES) if (Math.hypot(player.position.x - p.door[0], player.position.z - p.door[1]) < 2.6) return p;
+  return null;
+}
+
+function updatePlayer(dt) {
+  if (!game.state) return;
+  let speed = 0;
+  const kx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+  const kz = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0);
+  const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const busy = sheetOpen || game.paused || game.s.gameOver || seated || !!busRide;
+  if (joy.active) { kxA = joy.x; kzA = joy.y; }
+
+  const jx = joy.active ? kxA : kx, jz = joy.active ? kzA : kz;
+  if (lounging && (jx || jz) && !sheetOpen) standUp();
+  const driving = !inside && game.s.riding === 'car';
+  if (driving && !busy && (jx || jz || Math.abs(car.v) > 0.05)) {
+    // Proper driving: forward/back to accelerate and brake, left/right to steer.
+    path = []; pendingPlace = null; pendingStudent = null;
+    const throttle = -jz, steer = -jx;
+    const max = 16, accel = throttle > 0 ? 9 : throttle < 0 ? (car.v > 0.5 ? 18 : 5) : 0;
+    car.v += throttle * accel * dt;
+    if (!throttle) car.v *= Math.max(0, 1 - dt * 1.2);
+    car.v = THREE.MathUtils.clamp(car.v, -5, max);
+    car.heading += steer * dt * 2.2 * THREE.MathUtils.clamp(car.v / 6, -1, 1);
+    const dx = Math.sin(car.heading) * car.v * dt, dz = Math.cos(car.heading) * car.v * dt;
+    const bx = player.position.x, bz = player.position.z;
+    move(dx, dz);
+    if (Math.hypot(player.position.x - bx, player.position.z - bz) < Math.abs(car.v * dt) * 0.3 && Math.abs(car.v) > 3) { car.v *= -0.3; sfx.bad(); } // bump
+    player.rotation.y = car.heading;
+    speed = Math.abs(car.v);
+    cam.manualAt = -1e9; cam.follow = true;
+  } else if (!busy && (jx || jz)) {
+    path = []; pendingPlace = null; pendingStudent = null; pendingSeat = null; pendingBus = false;
+    if (tubeWait && Math.hypot(player.position.x + 50, player.position.z + 4.6) > 10) { tubeWait = null; game.notify('You left the platform.'); }
+    // camera-relative
+    const fwd = new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
+    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    const mag = Math.min(1, Math.hypot(jx, jz));
+    const dir = right.multiplyScalar(jx).add(fwd.multiplyScalar(-jz)).normalize();
+    speed = (running || (joy.active && mag > 0.92) ? RUN : WALK * (joy.active ? Math.max(0.45, mag) : 1)) * (inside ? 1 : game.rideSpeed);
+    move(dir.x * speed * dt, dir.z * speed * dt);
+    player.rotation.y = lerpAngle(player.rotation.y, Math.atan2(dir.x, dir.z), Math.min(1, dt * 12));
+  } else if (!busy && path.length) {
+    const [tx, tz] = path[0];
+    const dx = tx - player.position.x, dz = tz - player.position.z;
+    const d = Math.hypot(dx, dz);
+    const remaining = d + pathLength();
+    speed = (remaining > 18 || running ? RUN : WALK) * (inside ? 1 : game.rideSpeed);
+    if (d < 0.15) path.shift();
+    else {
+      const step = Math.min(d, speed * dt);
+      player.position.x += (dx / d) * step; player.position.z += (dz / d) * step;
+      player.rotation.y = lerpAngle(player.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 12));
+    }
+    if (!path.length) arrive();
+  }
+  if (pendingSeat && !busy) {
+    const age = (performance.now() - seatT) / 1000;
+    const st = pendingSeat, d = Math.hypot(player.position.x - st.from[0] - st.ox, player.position.z - st.from[1]);
+    if (d < 0.9 || (!path.length && age > 0.3) || age > 6) { pendingSeat = null; path = []; sitOn(st); }
+  }
+
+  // Following a student who keeps walking.
+  if (!busy && pendingStudent) {
+    const sp = (pendingStudent.char || pendingStudent.c).getWorldPosition(tmpV);
+    const d = Math.hypot(sp.x - player.position.x, sp.z - player.position.z);
+    if (d < 2.2) { const st = pendingStudent; pendingStudent = null; path = []; meetPerson(st); }
+    else if (!path.length || Math.random() < dt * 2) {
+      // aim for a spot just in front of them (they're standing in their own space)
+      const k = 1.4 / d, tx = sp.x + (player.position.x - sp.x) * k, tz = sp.z + (player.position.z - sp.z) * k;
+      path = findPath(W(), [player.position.x, player.position.z], [tx, tz]) || findPath(W(), [player.position.x, player.position.z], [sp.x, sp.z]) || [];
+      if (!path.length && d < 5) { const st = pendingStudent; pendingStudent = null; meetPerson(st); }
+      else if (!path.length) { pendingStudent = null; game.notify("Can't get to them from here.", 'bad'); }
+    }
+  }
+
+  if (!driving) { car.v = 0; car.heading = player.rotation.y; cam.follow = false; }
+  speedo.classList.toggle('hidden', !driving);
+  if (driving) speedo.innerHTML = `<b>${Math.round(Math.abs(car.v) * 2.237)}</b><small>mph</small>`;
+  player.animate(dt, speed);
+  if (speed > 0) { stepTimer -= dt; if (stepTimer <= 0) { stepTimer = speed > 7 ? 0.27 : 0.38; sfx.step(); } }
+
+  if (inside) {
+    const h = nearHotspot();
+    promptHotspot = h; promptPlace = null;
+    ui.setPrompt(!sheetOpen && !seated && h && !pendingHotspot ? `${h.icon || ''} Tap: ${h.label}` : null);
+    const d = inside.place.door;
+    if (game.state) game.s.pos = [d[0], d[1] + (d[1] > inside.place.z ? 1.4 : -1.4)];
+  } else {
+    const here = nearPlace();
+    promptHotspot = null;
+    const B = transit.bus, bp = transit.busMesh.position;
+    promptBus = !busRide && !sheetOpen && B.wait > 0 && B.at && Math.hypot(player.position.x - bp.x, player.position.z - bp.z) < 8;
+    if (busRide) ui.setPrompt(null);
+    else if (promptBus) ui.setPrompt(`🚌 Board the 207 · ${B.at === 'campus' ? "to Shepherd's Bush" : B.at === 'sb' ? 'to White City' : 'back to campus'}`);
+    else if (tubeWait) ui.setPrompt(`🚇 Waiting for the train · ${(() => { const t = transit.trainState(); return t.phase === 'platform' ? (t.left > 2 ? 'boarding' : etaText(t.left + 44)) : t.phase === 'arriving' ? 'pulling in' : etaText(t.eta + TRAIN_IN); })()}`);
+    else ui.setPrompt(!sheetOpen && here && !pendingPlace ? (WALK_IN.includes(here.id) ? `🚪 Go inside: ${here.name}` : `Tap to go into ${here.name}`) : null);
+    promptPlace = here;
+    if (game.state) game.s.pos = [+player.position.x.toFixed(1), +player.position.z.toFixed(1)];
+  }
+}
+let promptPlace = null, promptHotspot = null, kxA = 0, kzA = 0;
+const speedo = document.getElementById('speedo');
+let promptBus = false;
+document.getElementById('prompt').addEventListener('click', () => {
+  if (promptBus) return boardBus();
+  if (tubeWait) return;
+  if (promptHotspot) useHotspot(promptHotspot);
+  else if (promptPlace) goInside(promptPlace);
+});
+
+function pathLength() {
+  let t = 0;
+  for (let i = 1; i < path.length; i++) t += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+  return t;
+}
+
+function move(dx, dz) {
+  const p = player.position;
+  if (!W().collides(p.x + dx, p.z, 0.45)) p.x += dx;
+  if (!W().collides(p.x, p.z + dz, 0.45)) p.z += dz;
+}
+
+function arrive() {
+  if (pendingBus) { pendingBus = false; const B = transit.bus; if (B.wait > 0 && B.at) boardBus(); else game.notify(`You missed it! The next 207 is ${etaText(transit.busEta('campus'))}.`, 'bad'); return; }
+  if (pendingSeat) { const st = pendingSeat; pendingSeat = null; sitOn(st); return; }
+  if (pendingHotspot) { const h = pendingHotspot; pendingHotspot = null; useHotspot(h); return; }
+  if (pendingPlace) { const p = pendingPlace, a = pendingAction; pendingPlace = null; pendingAction = null; goInside(p, a); }
+}
+
+// ---------- camera ----------
+const cam = { yaw: 0.35, pitch: 0.82, dist: 19, target: new THREE.Vector3(), manualAt: -1e9, side: 'south' };
+function updateCamera(dt) {
+  // Front page / applying: a slow flyover of the city behind the menus.
+  if (ui.attract && !game.state) {
+    cam.yaw += dt * 0.035;
+    const t = new THREE.Vector3(72, 0, -18), d = 95, p = 0.34;
+    camera.position.set(t.x + Math.sin(cam.yaw) * d * Math.cos(p), d * Math.sin(p), t.z + Math.cos(cam.yaw) * d * Math.cos(p));
+    camera.lookAt(t.x, 6, t.z);
+    return;
+  }
+  // Character creator / ID photo: a close-up portrait of you, standing to the right of the menu.
+  if (ui.portrait && !game.state) {
+    const r = player.rotation.y, d = innerWidth < 700 ? 7 : 5.2;
+    const rx = Math.cos(r), rz = -Math.sin(r), shift = innerWidth < 700 ? 0 : 1.5;
+    const t = new THREE.Vector3(player.position.x - rx * shift, 1.05, player.position.z - rz * shift);
+    camera.position.set(t.x + Math.sin(r) * d, 1.7, t.z + Math.cos(r) * d);
+    camera.lookAt(t);
+    return;
+  }
+  // In a lecture the camera looks past you at the stage, so you can see the slides.
+  const focus = seated && inside ? new THREE.Vector3(inside.ox, 0, -8.5) : lounging ? player.position.clone().add(new THREE.Vector3(0, 0.4, 0)) : inside ? player.position.clone().add(new THREE.Vector3(0, 0, -3.5)) : player.position;
+  cam.target.lerp(focus, Math.min(1, dt * (seated ? 2.5 : 6)));
+  // Doors on the north side of campus face south and vice versa, so the camera swings to the
+  // side you're on (unless you've just turned it yourself or you're steering with the keys).
+  const z = player.position.z;
+  if (z > 8) cam.side = 'north'; else if (z < 3) cam.side = 'south';
+  const steering = keys.size > 0 || joy.active;
+  if ((!steering || cam.follow) && performance.now() - cam.manualAt > 6000) {
+    const want = inside ? 0 : cam.follow ? car.heading + Math.PI : cam.side === 'north' ? Math.PI + 0.35 : 0.35;
+    cam.yaw = lerpAngle(cam.yaw, want, Math.min(1, dt * 1.8));
+  }
+  if (busRide) {
+    const h = transit.bus.heading;
+    if (performance.now() - cam.manualAt > 2500) cam.yaw = lerpAngle(cam.yaw, Math.atan2(-Math.cos(h), Math.sin(h)) + 0.55, Math.min(1, dt * 2));
+  }
+  const lz = lounging && performance.now() - cam.manualAt > 1500;
+  if (lz && !inside) cam.yaw = lerpAngle(cam.yaw, lounging.face + 0.5, Math.min(1, dt * 2));
+  const dist = busRide ? 16 : seated ? 19 : lz ? (inside ? 9.5 : 8) : inside ? Math.min(cam.dist, 15) : cam.dist;
+  const pitch = busRide ? 0.6 : seated ? 0.62 : lz ? (inside ? 0.8 : 0.42) : inside ? Math.max(cam.pitch, 0.9) : cam.pitch;
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  camera.position.set(cam.target.x + Math.sin(cam.yaw) * dist * cp, cam.target.y + dist * sp, cam.target.z + Math.cos(cam.yaw) * dist * cp);
+  camera.lookAt(cam.target.x, cam.target.y + 1, cam.target.z);
+}
+
+// Fade trees that stand between the camera and you.
+const occRay = new THREE.Raycaster();
+let occFrame = 0;
+const faded = new Set();
+function updateOcclusion() {
+  if (++occFrame % 3 || inside) return;
+  const head = player.position.clone().add(new THREE.Vector3(0, 1.4, 0));
+  const dir = head.clone().sub(camera.position);
+  occRay.set(camera.position, dir.clone().normalize());
+  occRay.far = dir.length();
+  const hits = new Set(occRay.intersectObjects(world.foliage, false).map(h => h.object));
+  for (const m of world.foliage) {
+    const want = hits.has(m) ? 0.25 : 1;
+    if (m.material.opacity !== want) {
+      m.material.opacity += (want - m.material.opacity) * 0.5;
+      if (Math.abs(m.material.opacity - want) < 0.05) m.material.opacity = want;
+      m.material.depthWrite = m.material.opacity > 0.9;
+    }
+  }
+}
+
+// ---------- input ----------
+world.city.update.onHonk = () => sfx.bad();
+const raycaster = new THREE.Raycaster();
+const pointers = new Map();
+let drag = null;
+
+function screenRay(x, y) {
+  const r = canvas.getBoundingClientRect();
+  raycaster.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+}
+
+function tap(x, y) {
+  if (!game.state || sheetOpen || game.paused) return;
+  unlockAudio();
+  screenRay(x, y);
+  if (seated) return;
+  if (busRide) return game.notify(transit.bus.wait > 0 && transit.bus.at ? 'Tap 🚪 Get off to leave the bus here.' : 'Ring the bell 🔔 to get off at the next stop.');
+  if (!inside && transit.busMesh.visible) {
+    const bh = raycaster.intersectObject(transit.busMesh, true)[0];
+    if (bh && bh.distance < 70) { sfx.tap(); return tapBus(); }
+  }
+  const seatHit = raycaster.intersectObjects(inside ? inside.seatMeshes : world.seatMeshes || [], false)[0];
+  if (seatHit && seatHit.distance < 60) { sfx.tap(); const st = seatHit.object.userData.seat; if (lounging === st) return; standUp(); goSit(st); return; }
+  pendingSeat = null;
+  if (lounging) standUp();
+  if (inside) {
+    const ph = raycaster.intersectObjects(inside.personHits, false)[0];
+    const hh0 = raycaster.intersectObjects(inside.placeMeshes, false)[0];
+    if (ph && (!hh0 || ph.distance < hh0.distance)) { sfx.tap(); standUp(); pendingStudent = ph.object.userData.person; pendingHotspot = null; pendingPlace = null; return; }
+    const hh = raycaster.intersectObjects(inside.placeMeshes, false);
+    if (hh.length) { sfx.tap(); walkToHotspot(hh[0].object.userData.hotspot); return; }
+    const gi = raycaster.intersectObject(inside.ground, false)[0];
+    if (gi) { pendingHotspot = null; afterCard = null; walkTo(gi.point.x, gi.point.z); sfx.tap(); }
+    return;
+  }
+  const hitsS = raycaster.intersectObjects([...students.hitMeshes.filter(m => m.parent.visible), ...world.city.pedHits], false);
+  if (hitsS.length) {
+    const st = hitsS[0].object.userData.student || hitsS[0].object.userData.person;
+    standUp();
+    pendingStudent = st; pendingPlace = null;
+    sfx.tap();
+    return;
+  }
+  const hitB = raycaster.intersectObjects(billboards.meshes, false)[0];
+  const hitsP = raycaster.intersectObjects(world.placeMeshes, false);
+  if (hitB && (!hitsP.length || hitB.distance < hitsP[0].distance) && hitB.distance < 90) { sfx.tap(); tapBillboard(hitB.object.userData.billboard); return; }
+  if (hitsP.length) {
+    const place = hitsP[0].object.userData.place;
+    sfx.tap();
+    if (Math.hypot(player.position.x - place.door[0], player.position.z - place.door[1]) < 3) goInside(place);
+    else walkToPlace(place);
+    return;
+  }
+  const g = raycaster.intersectObject(world.ground, false)[0];
+  if (g) { pendingPlace = null; pendingStudent = null; walkTo(g.point.x, g.point.z); sfx.tap(); }
+}
+
+addEventListener('pointerdown', () => { unlockAudio(); startMusic(); updateMusic(); }, { once: true });
+canvas.addEventListener('pointerdown', e => {
+  unlockAudio();
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, button: e.button });
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    drag = { pinch: Math.hypot(a.x - b.x, a.y - b.y), dist: cam.dist };
+  }
+});
+canvas.addEventListener('pointermove', e => {
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (pointers.size === 2 && drag?.pinch) {
+    const [a, b] = [...pointers.values()];
+    cam.dist = THREE.MathUtils.clamp(drag.dist * drag.pinch / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 10, 48);
+    return;
+  }
+  if (Math.hypot(p.x - p.sx, p.y - p.sy) > (e.pointerType === 'touch' ? 14 : 8) || p.button === 2) {
+    p.dragged = true;
+    cam.manualAt = performance.now();
+    cam.yaw -= dx * 0.006;
+    cam.pitch = THREE.MathUtils.clamp(cam.pitch + dy * 0.004, 0.45, 1.35);
+  }
+});
+const endPointer = e => {
+  const p = pointers.get(e.pointerId);
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) drag = null;
+  if (p && !p.dragged && p.button !== 2 && e.type === 'pointerup') tap(e.clientX, e.clientY);
+};
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = THREE.MathUtils.clamp(cam.dist * (e.deltaY > 0 ? 1.1 : 0.9), 10, 48); }, { passive: false });
+
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  keys.add(e.code);
+  unlockAudio();
+  if (!game.state) return;
+  if (e.code === 'KeyE' && !sheetOpen) { if (promptHotspot) useHotspot(promptHotspot); else if (promptPlace) goInside(promptPlace); }
+  if (e.code === 'Escape' && game.state && !game.s.gameOver) ui.close();
+  if (e.code === 'KeyF') setFastForward(true);
+  if (e.code === 'KeyM') toggleMute();
+  if (e.code === 'KeyP' && !game.s.gameOver) { if (phone.isOpen()) phone.close(); else phone.open('home'); }
+});
+addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'KeyF') setFastForward(false); });
+addEventListener('blur', () => { keys.clear(); setFastForward(false); });
+
+const ffBtn = document.getElementById('ff');
+function setFastForward(on) { game.fastForward = on; ffBtn.classList.toggle('on', on); ui.updateClock(); }
+ffBtn.addEventListener('click', () => setFastForward(!game.fastForward));
+
+// ---------- touch joystick ----------
+const joy = { active: false, x: 0, y: 0, id: null };
+const joyEl = document.getElementById('joy'), knob = document.getElementById('joyKnob');
+if (mobile) { document.body.classList.add('touch'); joyEl.classList.remove('hidden'); }
+const joyMove = e => {
+  const r = joyEl.getBoundingClientRect(), R = r.width / 2;
+  let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+  const d = Math.hypot(dx, dy);
+  if (d > R) { dx *= R / d; dy *= R / d; }
+  joy.x = dx / R; joy.y = dy / R;
+  if (Math.hypot(joy.x, joy.y) < 0.15) { joy.x = 0; joy.y = 0; }
+  knob.style.transform = `translate(${dx}px, ${dy}px)`;
+};
+joyEl.addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); joy.active = true; joy.id = e.pointerId; try { joyEl.setPointerCapture(e.pointerId); } catch { /* synthetic or already released */ } path = []; pendingPlace = null; pendingHotspot = null; joyMove(e); });
+joyEl.addEventListener('pointermove', e => { if (joy.active && e.pointerId === joy.id) joyMove(e); });
+const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.active = false; joy.x = joy.y = 0; knob.style.transform = ''; };
+joyEl.addEventListener('pointerup', joyEnd);
+joyEl.addEventListener('pointercancel', joyEnd);
+
+// ---------- markers & minimap ----------
+function updateMarker() {
+  const place = game.state ? ui.missionPlace() : null;
+  if (inside) {
+    const st = game.missionStep;
+    const h = place && place.id === inside.id && st ? hotspotFor(st.id) : null;
+    marker.visible = !!h;
+    if (h) marker.userData.pos = inside.toWorld(h);
+    return;
+  }
+  marker.visible = !!place;
+  if (place) { marker.userData.at = place; marker.userData.pos = place.door; }
+}
+
+const mini = document.querySelector('#minimap canvas');
+const mctx = mini.getContext('2d');
+const MAP_R = 55; // metres shown each side of you
+function drawMinimap() {
+  const W = mini.width, S = W / (MAP_R * 2);
+  const cx = player.position.x, cz = player.position.z;
+  const X = x => (x - cx + MAP_R) * S, Z = z => (z - cz + MAP_R) * S;
+  mctx.fillStyle = '#4f8a40'; mctx.fillRect(0, 0, W, W);
+  mctx.fillStyle = '#bdb7aa'; mctx.fillRect(X(58), Z(-57), 130 * S, 114 * S);
+  mctx.fillStyle = '#3a3e47'; mctx.fillRect(X(-62), Z(59), 252 * S, 37 * S); mctx.fillRect(X(-62), Z(96), 120 * S, 90 * S);
+  mctx.fillStyle = '#bdb7aa'; mctx.fillRect(X(112), Z(96), 76 * S, 84 * S);
+  mctx.fillStyle = '#cfc8b8'; mctx.fillRect(X(58), Z(94), 54 * S, 30 * S);
+  mctx.fillStyle = '#5f9b4c'; mctx.fillRect(X(58), Z(125), 54 * S, 55 * S);
+  mctx.fillStyle = '#3d6f8f'; mctx.fillRect(X(61), Z(171), 38 * S, 8 * S);
+  mctx.fillStyle = '#cfc8b8';
+  mctx.fillRect(X(-3), Z(-55), 6 * S, 110 * S); mctx.fillRect(X(-55), Z(-3), 110 * S, 6 * S);
+  mctx.fillRect(X(-47), Z(-39), 92 * S, 4 * S); mctx.fillRect(X(8), Z(10), 44 * S, 4 * S);
+  mctx.fillStyle = '#34373e';
+  for (const [rx, rz, rw, rd] of ROADS) mctx.fillRect(X(rx - rw / 2), Z(rz - rd / 2), rw * S, rd * S);
+  mctx.fillStyle = '#3f9a4a'; mctx.fillRect(X(41), Z(-53.5), 16 * S, 11 * S);
+  for (const p of PLACES) { mctx.fillStyle = p.colour; mctx.fillRect(X(p.x - p.w / 2), Z(p.z - p.d / 2), p.w * S, p.d * S); }
+  mctx.fillStyle = '#ffffff';
+  for (const st of students.list) if (st.char.visible) { mctx.beginPath(); mctx.arc(X(st.char.position.x), Z(st.char.position.z), 3, 0, 7); mctx.fill(); }
+  mctx.fillStyle = '#ff9a3d';
+  for (const c of world.city.cars) mctx.fillRect(X(c.mesh.position.x) - 3, Z(c.mesh.position.z) - 3, 6, 6);
+  if (net) { mctx.fillStyle = '#39d98a'; for (const o of net.others.values()) { mctx.beginPath(); mctx.arc(X(o.char.position.x), Z(o.char.position.z), 4, 0, 7); mctx.fill(); } }
+  if (path.length) {
+    mctx.strokeStyle = '#ffcf3d'; mctx.lineWidth = 3; mctx.beginPath(); mctx.moveTo(X(cx), Z(cz));
+    for (const [x, z] of path) mctx.lineTo(X(x), Z(z));
+    mctx.stroke();
+  }
+  if (job) { const [tx, tz] = jobTarget(); mctx.fillStyle = '#39d98a'; mctx.strokeStyle = '#000'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(X(tx), Z(tz), 7, 0, 7); mctx.fill(); mctx.stroke(); }
+  streets.minimap(mctx, X, Z);
+  if (marker.visible && marker.userData.pos) { const p = marker.userData.pos; mctx.fillStyle = '#ffcf3d'; mctx.fillRect(X(p[0]) - 6, Z(p[1]) - 6, 12, 12); }
+  const r = player.rotation.y;
+  mctx.save(); mctx.translate(X(cx), Z(cz)); mctx.rotate(-r + Math.PI);
+  mctx.fillStyle = '#ffcf3d'; mctx.strokeStyle = '#000'; mctx.lineWidth = 2;
+  mctx.beginPath(); mctx.moveTo(0, -10); mctx.lineTo(7, 8); mctx.lineTo(-7, 8); mctx.closePath(); mctx.fill(); mctx.stroke();
+  mctx.restore();
+}
+mini.addEventListener('click', () => { if (game.state && !sheetOpen) bigmap.open(); });
+document.getElementById('mapBtn').addEventListener('click', () => { if (game.state && !sheetOpen) bigmap.open(); });
+
+// ---------- loop ----------
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = w < h ? 60 : 45;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(0.05, clock.getDelta());
+  const now = performance.now();
+  if (game.state && !sheetOpen) game.tick(dt);
+  updatePlayer(dt);
+  students.update(dt, inside ? new THREE.Vector3(9999, 0, 9999) : player.position, now);
+  net?.update(dt, player);
+  updateCamera(dt);
+  updateOcclusion();
+  if (ring.material.opacity > 0) ring.material.opacity = Math.max(0, ring.material.opacity - dt * 1.2);
+  if (marker.visible) {
+    const p = marker.userData.pos;
+    marker.position.set(p[0], (inside ? 2.9 : 3.2) + Math.sin(now / 300) * 0.25, p[1]);
+    marker.rotation.y += dt * 2;
+  }
+  if (inside) {
+    world.setTime(13, player.position);
+    scene.background.set('#121a33'); scene.fog.color.set('#121a33');
+    inside.update(dt, now, player.position);
+  } else {
+    world.setTime(game.state ? game.s.hour : 15, player.position);
+    if (game.state && game.raining) { scene.background.lerp(GREY, 0.55); scene.fog.color.copy(scene.background); world.sun.intensity *= 0.45; }
+  }
+  updateRain(dt);
+  if (!sheetOpen && !game.paused) transit.update(dt);
+  updateBusRide(dt);
+  updateTubeWait();
+  if (!inside) world.city.update(dt, player);
+  if (game.state) updateDelivery(dt, now);
+  if (!inside) { billboards.update(now); world.london.update(dt); world.marbleArch.update(dt); }
+  streets.update(dt, now, !!inside);
+  updateRest(dt);
+  updateCompanion(dt);
+  updateWaypoint(dt);
+  updateGps(now);
+  if (game.state) {
+    // Fewer students around late at night, everyone out in the day.
+    const h = game.s.hour, n = students.list.length;
+    const showN = h < 1 ? Math.ceil(n * 0.6) : h < 6.5 ? 2 : h < 8 ? Math.ceil(n * 0.5) : h >= 23 ? Math.ceil(n * 0.7) : n;
+    students.list.forEach((st, i) => { st.char.visible = !inside && (i < showN || !!st.following); });
+  }
+  renderer.render(scene, camera);
+  if (game.state && !inside) drawMinimap();
+  requestAnimationFrame(frame);
+}
+
+// ---------- rain ----------
+const GREY = new THREE.Color('#7d8794');
+const RAIN_N = gfx === 'low' ? 700 : 1600;
+const rainGeo = new THREE.BufferGeometry();
+const rainPos = new Float32Array(RAIN_N * 6);
+for (let i = 0; i < RAIN_N; i++) {
+  const x = (Math.random() - 0.5) * 50, y = Math.random() * 25, z = (Math.random() - 0.5) * 50;
+  rainPos.set([x, y, z, x + 0.05, y - 0.6, z], i * 6);
+}
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: '#bcd3ee', transparent: true, opacity: 0.55 }));
+rain.frustumCulled = false;
+rain.visible = false;
+scene.add(rain);
+function updateRain(dt) {
+  rain.visible = !!(game.state && game.raining && !inside);
+  if (!rain.visible) return;
+  rain.position.set(player.position.x, 0, player.position.z);
+  const a = rainGeo.attributes.position.array;
+  for (let i = 0; i < RAIN_N; i++) {
+    const k = i * 6;
+    let y = a[k + 1] - dt * 22;
+    if (y < 0) y += 25;
+    a[k + 1] = y; a[k + 4] = y - 0.6;
+  }
+  rainGeo.attributes.position.needsUpdate = true;
+}
+
+// ---------- first-time tutorial ----------
+const TUT = [
+  { text: 'Tap the ground to walk (or drag the joystick on a phone). Drag to turn the camera.', done: () => tut.start && player.position.distanceTo(tut.start) > 4 },
+  { text: 'Tap the gold "Take me there" button on your mission. It walks you where you need to go.', done: () => !!inside || pendingPlace },
+  { text: 'At the gates, tap your student card on the reader to get in.', done: () => (game.s.uni.log || []).length > 0 },
+  { text: 'Open your 📱 Phone: messages, timetable, Uni app, map and more.', done: () => !!document.querySelector('.sheet.phone') },
+  { text: 'Watch your meters: Energy, Food and Hygiene. Eat, sleep and shower. Now go and live uni life!', done: null },
+];
+const tut = { i: -1, start: null };
+const tutEl = document.getElementById('tut');
+function startTutorial() {
+  tut.i = 0; tut.start = player.position.clone();
+  tutEl.classList.remove('hidden');
+  renderTut();
+}
+function renderTut() {
+  const st = TUT[tut.i];
+  if (!st) { tutEl.classList.add('hidden'); tut.i = -1; return; }
+  tutEl.innerHTML = `<div class="k">Tutorial ${tut.i + 1}/${TUT.length}</div><div>${st.text}</div><div class="b">${st.done ? '<button id="tutSkip">Skip tutorial</button>' : '<button id="tutOk" class="go">Got it</button>'}</div>`;
+  tutEl.querySelector('#tutSkip')?.addEventListener('click', () => { tut.i = 99; renderTut(); });
+  tutEl.querySelector('#tutOk')?.addEventListener('click', () => { tut.i++; renderTut(); });
+}
+setInterval(() => {
+  if (tut.i < 0 || !game.state) return;
+  const st = TUT[tut.i];
+  if (st?.done && st.done()) { tut.i++; sfx.mission(); renderTut(); }
+}, 400);
+
+world.setTime(15, player.position);
+updateCamera(1);
+renderer.render(scene, camera);
+document.getElementById('loading').remove();
+requestAnimationFrame(frame);
+
+// Autosave every 30 seconds and when the tab is hidden.
+setInterval(() => game.state && !game.s.gameOver && game.save(true), 30000);
+setInterval(() => { if (game.state && net) net.updateStats(game.myStats()); }, 15000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && game.state) game.save(true); });
+
+// Every player needs an account with a username. If the online service can't be reached, play offline.
+async function gateThen(next) {
+  const timeout = new Promise(r => setTimeout(() => r('timeout'), 7000));
+  const res = await Promise.race([cloud.ready.then(() => 'ok', () => 'fail'), timeout]);
+  if (res === 'ok' && cloud.user && cloud.recovery) return ui.showNewPassword(() => location.reload());
+  if (res === 'ok' && cloud.available && (!cloud.user || !cloud.username)) {
+    // If a signed-in player's profile lookup failed (network), retry once before asking for a username.
+    if (cloud.user && !cloud.username) { try { await cloud.loadProfile(); } catch { /* ignore */ } }
+    if (!cloud.user || !cloud.username) return ui.showAuthGate(() => location.reload(), profile ? 'signin' : 'create');
+  }
+  next();
+}
+const boot = () => { if (profile) showTitle(); else applyThen(() => startPlaying(true)); };
+ui.hooks.offline = boot;
+gateThen(boot);
+
+// Debug hook for automated tests.
+window.__tapHot = h => walkToHotspot(h);
+window.__freshers = { meetPerson, camera, cam, game, player, ui, phone, walkToPlace, PLACES, students, enterInterior, exitInterior, world, bigmap, takeCab, setWaypoint, sitOn, standUp, goSit, get lounging() { return lounging; }, get path() { return path; }, transit, boardBus, getOffBus, tapBus, get busRide() { return busRide; }, get tubeWait() { return tubeWait; }, tubeTo, get inside() { return inside; }, get net() { return net; } };

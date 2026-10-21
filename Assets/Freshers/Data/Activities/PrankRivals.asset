@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c215553aad14030489efe0fff7cadcbe, type: 3}
+  m_Name: PrankRivals
+  m_EditorClassIdentifier: Assembly-CSharp::Freshers.World.ActivityData
+  displayName: Prank
+  prompt: Prank the rival flat
+  successMessage: Clingfilmed their kitchen door. Rep +8, Heat +25
+  hoursCost: 0.5
+  openFromHour: 18
+  openToHour: 24
+  maxPerDay: 1
+  gradesDelta: 0
+  energyDelta: -5
+  repDelta: 8
+  stressDelta: -5
+  heatDelta: 25
+  transactionType: 7
+  moneyPence: 0
+  requiresLecture: 0
+  failChance: 0.3
+  failTransactionType: 7
+  failMoneyPence: 0
+  failRepDelta: -4
+  failStressDelta: 8
+  failHeatDelta: 45
+  failMessage: Caught in the act. Security have your name. Heat +45

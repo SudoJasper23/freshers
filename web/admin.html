@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Freshers Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg: #070b1c; --card: #10162e; --line: rgba(255,255,255,.1); --text: #eef1ff; --muted: #9aa3c0; --blue: #2747ff; --gold: #ffcf3d; --red: #ff3b5c; --green: #39d98a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 Inter, system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(7,11,28,.92); backdrop-filter: blur(8px); z-index: 2; }
+  header h1 { font: 22px 'Archivo Black', sans-serif; margin: 0; letter-spacing: .02em; }
+  header small { color: var(--muted); } header .sp { flex: 1; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tabs button, button { font: inherit; font-weight: 800; border: 0; border-radius: 999px; padding: 10px 16px; background: rgba(255,255,255,.08); color: var(--text); cursor: pointer; }
+  .tabs button.on, button.primary { background: var(--blue); }
+  button.gold { background: var(--gold); color: #1a1300; } button.danger { background: transparent; color: var(--red); border: 1px solid rgba(255,59,92,.5); }
+  button:disabled { opacity: .5; cursor: default; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  input, select, textarea { font: inherit; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+  input[type=color] { padding: 2px; height: 44px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  .list { display: grid; gap: 10px; }
+  .item { display: flex; gap: 12px; align-items: center; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+  .item img, .item .sw { width: 64px; height: 76px; object-fit: cover; border-radius: 10px; background: #f2efe8; flex: 0 0 64px; }
+  .item .tx { flex: 1; min-width: 0; } .item .tx b { display: block; } .item .tx small { color: var(--muted); }
+  .pill { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(57,217,138,.15); color: var(--green); }
+  .pill.off { background: rgba(255,255,255,.08); color: var(--muted); } .pill.soon { background: rgba(255,207,61,.15); color: var(--gold); }
+  .note { color: var(--muted); font-size: 13px; }
+  .msg { padding: 10px 14px; border-radius: 12px; margin-bottom: 12px; font-weight: 600; }
+  .msg.ok { background: rgba(57,217,138,.12); color: var(--green); } .msg.bad { background: rgba(255,59,92,.12); color: var(--red); }
+  .login { max-width: 380px; margin: 60px auto; }
+  .hidden { display: none !important; }
+  .preview { width: 100%; max-width: 220px; border-radius: 12px; margin-top: 8px; }
+  @media (max-width: 600px) { header h1 { font-size: 18px; } .item { flex-wrap: wrap; } }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; } .tbl td { padding: 5px 4px; border-bottom: 1px solid rgba(255,255,255,.08); } h4 { margin: 14px 0 6px; color: #ffcf3d; }
+</style>
+</head>
+<body>
+<header><h1>FRESHERS ADMIN</h1><small id="who"></small><span class="sp"></span><a href="./" style="color:var(--gold);font-weight:800;text-decoration:none">Open the game ↗</a><button id="out" class="hidden">Sign out</button></header>
+<main>
+  <div id="msg"></div>
+  <section id="login" class="card login">
+    <h2 style="margin-top:0">Sign in</h2>
+    <p class="note">Use the admin account (the same email and password as your Freshers cloud-save account). First time? Create it here.</p>
+    <label>Email <input id="email" type="email" autocomplete="email" /></label>
+    <label style="margin-top:10px">Password <input id="pw" type="password" autocomplete="current-password" /></label>
+    <div class="row"><button class="primary" id="signin">Sign in</button><button id="signup">Create account</button></div>
+  </section>
+  <section id="app" class="hidden">
+    <div class="tabs"><button data-tab="drops" class="on">🧢 DEGESH drops</button><button data-tab="live">🔴 TikTok live</button><button data-tab="ads">📢 Billboard ads</button><button data-tab="players">🎓 Players</button><button data-tab="store">💳 Store & prices</button></div>
+
+    <div id="tab-drops">
+      <div class="card">
+        <h3 style="margin-top:0" id="dTitle">Add a drop</h3>
+        <p class="note">Every drop shows up in the game: on billboards across the city, the drop wall in the DEGESH store, the DEGESH phone app and the shop (players can wear it). "Buy the real one" goes to the product link. Set the release time to the minute the drop goes live on degeshfashions.com and the game counts down to it.</p>
+        <div class="grid">
+          <label>Name <input id="dName" maxlength="40" placeholder="Muted Chaos Tracksuit" /></label>
+          <label>Price (£) <input id="dPrice" type="number" min="5" max="200" step="1" value="65" /></label>
+          <label>Type <select id="dCat"><option value="track">Tracksuit / set</option><option value="hoodie">Hoodie / sweatshirt</option><option value="tee">T-shirt</option><option value="cap">Cap</option><option value="shoes">Trainers</option></select></label>
+          <label>Line <input id="dLine" maxlength="30" value="DEGESH" placeholder="DEGESH or Muted Chaos" /></label>
+          <label>Main colour <input id="dColour" type="color" value="#1a38d9" /></label>
+          <label>Piping / detail colour <input id="dPiping" type="color" value="#ffffff" /></label>
+          <label>Product link (degeshfashions.com) <input id="dUrl" type="url" placeholder="https://degeshfashions.com/..." /></label>
+          <label>Tagline <input id="dTag" maxlength="60" placeholder="Silence is louder than rage" /></label>
+          <label>Release (UK time) <input id="dRelease" type="datetime-local" /></label>
+          <label>Stock (optional) <input id="dStock" type="number" min="0" placeholder="e.g. 50" /></label>
+          <label>Photo <input id="dImage" type="file" accept="image/*" /></label>
+        </div>
+        <img id="dPreview" class="preview hidden" alt="" />
+        <div class="row"><button class="gold" id="dSave">Publish drop</button><button id="dCancel" class="hidden">Cancel edit</button></div>
+      </div>
+      <div class="list" id="dList"></div>
+    </div>
+
+    <div id="tab-live" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">DEGESH TikTok live</h3>
+        <p class="note">Paste your TikTok link once. Flip "Live now" on when you go live: the DEGESH store screen, the billboards and the phone show 🔴 LIVE and link people straight to you. Turn it off when you finish.</p>
+        <div class="grid">
+          <label>TikTok link <input id="lUrl" type="url" placeholder="https://www.tiktok.com/@yourhandle" /></label>
+          <label>Live title <input id="lTitle" maxlength="60" placeholder="New drop unboxing: Muted Chaos" /></label>
+          <label>Live now? <select id="lOn"><option value="false">Off</option><option value="true">🔴 Live now</option></select></label>
+        </div>
+        <div class="row"><button class="gold" id="lSave">Save</button></div>
+      </div>
+    </div>
+
+    <div id="tab-ads" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0" id="aTitle">Add a billboard ad</h3>
+        <p class="note">Ads rotate on every billboard in the game, for every player. Upload a 2:1 image (e.g. 1600×800) or just use text. Players tap the billboard to open the link. Use this to sell ad space to brands.</p>
+        <div class="grid">
+          <label>Brand <input id="aBrand" maxlength="40" /></label>
+          <label>Headline <input id="aHead" maxlength="40" /></label>
+          <label>Sub line <input id="aSub" maxlength="70" /></label>
+          <label>Link <input id="aLink" type="url" placeholder="https://" /></label>
+          <label>Background colour <input id="aColour" type="color" value="#121214" /></label>
+          <label>Starts (optional) <input id="aStart" type="datetime-local" /></label>
+          <label>Ends (optional) <input id="aEnd" type="datetime-local" /></label>
+          <label>Image (2:1) <input id="aImage" type="file" accept="image/*" /></label>
+        </div>
+        <img id="aPreview" class="preview hidden" alt="" />
+        <div class="row"><button class="gold" id="aSave">Publish ad</button><button id="aCancel" class="hidden">Cancel edit</button></div>
+      </div>
+      <div class="list" id="aList"></div>
+    </div>
+    <div id="tab-store" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Store products and ad packages</h3>
+        <p class="note">Each product needs a Stripe Payment Link with the <b>same price</b> (Stripe dashboard → Payment Links → New). Paste the link here. Under "After payment", set the confirmation to redirect to <code>https://freshers-three.vercel.app/</code> for store items or <code>https://freshers-three.vercel.app/ads.html?paid=1</code> for ads. Payments only count once Stripe's webhook confirms them.</p>
+        <div class="list" id="sList"></div>
+        <p class="note" style="margin-top:14px"><b>Recent payments</b></p>
+        <div class="list" id="payList"></div>
+      </div>
+    </div>
+    <div id="tab-players" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Who's playing</h3>
+        <p class="note">From the in-game uni application. "Real uni" and "stage" are optional answers players give at enrolment. Use this to target LinkedIn and TikTok posts.</p>
+        <div class="row"><button id="pLoad" class="gold">Refresh</button><button id="pCsv">Download CSV</button></div>
+        <div id="pStats"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="./src/admin.js"></script>
+</body>
+</html>

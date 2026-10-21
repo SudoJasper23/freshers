@@ -105,6 +105,8 @@ namespace Freshers.Core
             return "None this week";
         }
 
+        public IReadOnlyList<LectureSlot> Slots => slots;
+
         public List<string> ExportAttended() => new List<string>(attended);
 
         public void ImportAttended(List<string> keys)

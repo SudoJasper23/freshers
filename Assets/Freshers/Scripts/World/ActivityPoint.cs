@@ -47,6 +47,13 @@ namespace Freshers.World
                 return false;
             }
 
+            bool risky = activity.heatDelta > 0f || activity.failHeatDelta > 0f;
+            if (risky && HeatSystem.Instance != null && HeatSystem.Instance.UnderWatch)
+            {
+                reason = "Security are watching you. Lie low first";
+                return false;
+            }
+
             if (activity.requiresLecture)
             {
                 var timetable = TimetableTracker.Instance;
@@ -79,6 +86,7 @@ namespace Freshers.World
                 if (a.failMoneyPence > 0) economy.TryApply(a.failTransactionType, a.failMoneyPence, a.displayName + " (went wrong)");
                 stats.Change(StatType.Rep, a.failRepDelta);
                 stats.Change(StatType.Stress, a.failStressDelta);
+                if (HeatSystem.Instance != null) HeatSystem.Instance.Add(a.failHeatDelta, a.displayName);
                 Notify.Show(string.IsNullOrEmpty(a.failMessage) ? $"{a.displayName} went wrong." : a.failMessage);
             }
             else
@@ -89,13 +97,21 @@ namespace Freshers.World
                     return;
                 }
 
-                if (a.requiresLecture && TimetableTracker.Instance != null) TimetableTracker.Instance.MarkAttendedNow();
+                string lectureEvent = null;
+                if (a.requiresLecture && TimetableTracker.Instance != null)
+                {
+                    if (TimetableTracker.Instance.HasLectureNow(out var slot)) lectureEvent = "Lecture:" + slot.module;
+                    TimetableTracker.Instance.MarkAttendedNow();
+                }
 
                 stats.Change(StatType.Grades, a.gradesDelta);
                 stats.Change(StatType.Energy, a.energyDelta);
                 stats.Change(StatType.Rep, a.repDelta);
                 stats.Change(StatType.Stress, a.stressDelta);
                 Notify.Show(string.IsNullOrEmpty(a.successMessage) ? $"{a.displayName}: done." : a.successMessage);
+                if (HeatSystem.Instance != null) HeatSystem.Instance.Add(a.heatDelta, a.displayName);
+                GameEvents.ActivityCompleted(a.name);
+                if (lectureEvent != null) GameEvents.ActivityCompleted(lectureEvent);
             }
 
             if (lastUseDay != clock.Day) { lastUseDay = clock.Day; usesToday = 0; }

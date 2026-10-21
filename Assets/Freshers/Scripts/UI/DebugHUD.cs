@@ -14,12 +14,13 @@ namespace Freshers.UI
         [SerializeField] float messageSeconds = 6f;
         [SerializeField] bool showControls = true;
 
-        GUIStyle label, small, title, prompt;
+        GUIStyle label, small, title, prompt, wrap;
 
         static readonly Color GradesColor = new Color(0.35f, 0.6f, 1f);
         static readonly Color EnergyColor = new Color(0.4f, 0.85f, 0.45f);
         static readonly Color RepColor = new Color(1f, 0.78f, 0.3f);
         static readonly Color StressColor = new Color(1f, 0.4f, 0.4f);
+        static readonly Color HeatColor = new Color(1f, 0.55f, 0.1f);
 
         void EnsureStyles()
         {
@@ -38,14 +39,15 @@ namespace Freshers.UI
             var economy = Economy.Instance;
             if (clock == null || stats == null || economy == null) return;
 
+            if (PauseMenu.IsOpen || StartScreen.IsShowing) return;
+
             EnsureStyles();
-            float scale = Mathf.Max(1f, Screen.height / 900f);
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            float w = Screen.width / scale;
-            float h = Screen.height / scale;
+            HudLayout.Begin();
+            float w = HudLayout.Width;
+            float h = HudLayout.Height;
 
             // Status panel
-            Panel(new Rect(12, 12, 310, 236));
+            Panel(HudLayout.Stats);
             GUI.Label(new Rect(24, 18, 290, 24), $"Day {clock.Day} - {clock.Weekday} - Week {clock.Week}", title);
             string ff = clock.IsFastForwarding ? "  <color=#ffd166>>> fast</color>" : "";
             GUI.Label(new Rect(24, 44, 290, 22), $"{clock.TimeText}  ({clock.Period}){ff}", label);
@@ -59,6 +61,8 @@ namespace Freshers.UI
             Bar(ref y, "Energy", stats.Get(StatType.Energy), EnergyColor);
             Bar(ref y, "Rep", stats.Get(StatType.Rep), RepColor);
             Bar(ref y, "Stress", stats.Get(StatType.Stress), StressColor);
+            var heat = HeatSystem.Instance;
+            if (heat != null) Bar(ref y, "Heat", heat.Heat, HeatColor, heat.LevelName);
 
             string next = TimetableTracker.Instance != null ? TimetableTracker.Instance.NextLectureText() : "-";
             GUI.Label(new Rect(24, y + 4, 290, 40), $"Next lecture: {next}", small);
@@ -78,41 +82,38 @@ namespace Freshers.UI
             }
 
             // Messages, top right
-            float my = 16f;
+            float my = HudLayout.NotifyTop;
             float now = Time.realtimeSinceStartup;
             var recent = Notify.Recent;
             for (int i = recent.Count - 1; i >= 0; i--)
             {
                 if (now - recent[i].Time > messageSeconds) continue;
-                var r = new Rect(w - 392f, my, 380f, 30f);
+                if (wrap == null) wrap = new GUIStyle(small) { wordWrap = true };
+                float textH = wrap.CalcHeight(new GUIContent(recent[i].Text), HudLayout.NotifyWidth - 20f);
+                var r = new Rect(w - HudLayout.Margin - HudLayout.NotifyWidth, my, HudLayout.NotifyWidth, Mathf.Max(30f, textH + 12f));
                 Panel(r);
-                GUI.Label(new Rect(r.x + 10, r.y + 5, r.width - 20, r.height), recent[i].Text, small);
-                my += 34f;
+                GUI.Label(new Rect(r.x + 10, r.y + 6, r.width - 20, r.height - 8), recent[i].Text, wrap);
+                my += r.height + 4f;
             }
 
             if (stats.GameOver)
             {
                 var r = new Rect(w / 2f - 260f, h / 2f - 40f, 520f, 80f);
                 Panel(r);
-                GUI.Label(r, "<b>KICKED OUT</b>\nF9 load last save  -  F10 new game", prompt);
+                GUI.Label(r, "<b>KICKED OUT</b>\nL load last save  -  N twice for a new game", prompt);
             }
 
-            if (showControls)
+            if (showControls && !TouchControls.Active)
             {
                 GUI.Label(new Rect(16, h - 26, 900, 22),
-                    "WASD move - Shift run - hold Right Mouse to look - E interact - hold Tab fast-forward - F5 save - F9 load - F10 new game",
+                    "WASD move - Shift run - E interact - hold F fast-forward - P pause, help & save - M mute",
                     small);
             }
         }
 
-        static void Panel(Rect r)
-        {
-            GUI.color = new Color(0f, 0f, 0f, 0.55f);
-            GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = Color.white;
-        }
+        static void Panel(Rect r) => HudLayout.Panel(r);
 
-        void Bar(ref float y, string name, float value, Color color)
+        void Bar(ref float y, string name, float value, Color color, string note = null)
         {
             GUI.Label(new Rect(24, y, 70, 20), name, small);
             GUI.color = new Color(1f, 1f, 1f, 0.15f);
@@ -121,6 +122,7 @@ namespace Freshers.UI
             GUI.DrawTexture(new Rect(96, y + 4, 170f * Mathf.Clamp01(value / 100f), 12), Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Label(new Rect(274, y, 40, 20), Mathf.RoundToInt(value).ToString(), small);
+            if (!string.IsNullOrEmpty(note) && value > 0f) GUI.Label(new Rect(100, y, 170, 20), note, small);
             y += 24f;
         }
     }

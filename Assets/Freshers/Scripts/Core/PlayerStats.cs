@@ -140,7 +140,7 @@ namespace Freshers.Core
                 {
                     GameOver = true;
                     if (clock != null) clock.Paused = true;
-                    Notify.Show("Kicked out: your grades hit zero. Press F9 to load your last save, or F10 for a new game.");
+                    Notify.Show("Kicked out: your grades hit zero. Press L to load your last save, or N twice for a new game.");
                     OnGameOver?.Invoke();
                 }
             }

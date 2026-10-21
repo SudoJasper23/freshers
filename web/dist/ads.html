@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Advertise on Freshers · Ads Manager</title>
+<meta name="description" content="Put your brand on every billboard in Freshers, the free London uni-life game. Self-serve ads from £15 a week." />
+<meta property="og:title" content="Advertise on Freshers" />
+<meta property="og:image" content="https://freshers-three.vercel.app/og.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg: #070b1c; --card: #10162e; --line: rgba(255,255,255,.1); --text: #eef1ff; --muted: #9aa3c0; --blue: #2747ff; --gold: #ffcf3d; --red: #ff3b5c; --green: #39d98a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 Inter, system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(7,11,28,.92); backdrop-filter: blur(8px); z-index: 2; }
+  header h1 { font: 22px 'Archivo Black', sans-serif; margin: 0; letter-spacing: .02em; }
+  header small { color: var(--muted); } header .sp { flex: 1; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tabs button, button { font: inherit; font-weight: 800; border: 0; border-radius: 999px; padding: 10px 16px; background: rgba(255,255,255,.08); color: var(--text); cursor: pointer; }
+  .tabs button.on, button.primary { background: var(--blue); }
+  button.gold { background: var(--gold); color: #1a1300; } button.danger { background: transparent; color: var(--red); border: 1px solid rgba(255,59,92,.5); }
+  button:disabled { opacity: .5; cursor: default; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  input, select, textarea { font: inherit; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+  input[type=color] { padding: 2px; height: 44px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  .list { display: grid; gap: 10px; }
+  .item { display: flex; gap: 12px; align-items: center; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+  .item img, .item .sw { width: 64px; height: 76px; object-fit: cover; border-radius: 10px; background: #f2efe8; flex: 0 0 64px; }
+  .item .tx { flex: 1; min-width: 0; } .item .tx b { display: block; } .item .tx small { color: var(--muted); }
+  .pill { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(57,217,138,.15); color: var(--green); }
+  .pill.off { background: rgba(255,255,255,.08); color: var(--muted); } .pill.soon { background: rgba(255,207,61,.15); color: var(--gold); }
+  .note { color: var(--muted); font-size: 13px; }
+  .msg { padding: 10px 14px; border-radius: 12px; margin-bottom: 12px; font-weight: 600; }
+  .msg.ok { background: rgba(57,217,138,.12); color: var(--green); } .msg.bad { background: rgba(255,59,92,.12); color: var(--red); }
+  .login { max-width: 380px; margin: 60px auto; }
+  .hidden { display: none !important; }
+  .preview { width: 100%; max-width: 220px; border-radius: 12px; margin-top: 8px; }
+  @media (max-width: 600px) { header h1 { font-size: 18px; } .item { flex-wrap: wrap; } }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; } .tbl td { padding: 5px 4px; border-bottom: 1px solid rgba(255,255,255,.08); } h4 { margin: 14px 0 6px; color: #ffcf3d; }
+
+  .hero2 { padding: 26px 0 8px; } .hero2 h2 { font: clamp(30px, 5vw, 48px)/1.02 'Archivo Black', sans-serif; margin: 0 0 10px; } .hero2 h2 em { color: var(--gold); font-style: normal; }
+  .hero2 p { color: var(--muted); max-width: 640px; margin: 0; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 6px; } .stats div { background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; } .stats b { display: block; font-size: 20px; color: var(--gold); }
+  .bb { position: relative; width: 100%; max-width: 460px; aspect-ratio: 2 / 1; border-radius: 10px; overflow: hidden; border: 6px solid #1b1d22; box-shadow: 0 14px 40px rgba(0,0,0,.45); background: #121214; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; background-size: cover; background-position: center; }
+  .bb .bbb { font-size: 12px; font-weight: 800; letter-spacing: .08em; opacity: .85; } .bb .bbh { font: 26px/1.05 'Archivo Black', sans-serif; } .bb .bbs { font-size: 13px; opacity: .9; } .bb .tag { position: absolute; top: 8px; right: 8px; font-size: 10px; background: rgba(0,0,0,.5); padding: 2px 6px; border-radius: 4px; }
+  .pkgs { display: grid; gap: 8px; } .pkg { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); background: rgba(255,255,255,.03); cursor: pointer; text-align: left; } .pkg.on { border-color: var(--gold); background: rgba(255,207,61,.08); } .pkg b { display: block; } .pkg small { color: var(--muted); } .pkg .pr { font: 20px 'Archivo Black', sans-serif; color: var(--gold); }
+  .two { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; } @media (max-width: 800px) { .two { grid-template-columns: 1fr; } }
+  .rules { font-size: 13px; color: var(--muted); } .rules li { margin: 3px 0; }
+  .pill.review { background: rgba(39,71,255,.2); color: #9fb0ff; } .pill.bad { background: rgba(255,59,92,.15); color: var(--red); }
+
+</style>
+  <script type="module" crossorigin src="./assets/ads-tuL6_apg.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/cloud-D7lT0mbN.js">
+</head>
+<body>
+<header><h1>FRESHERS ADS</h1><small id="who"></small><span class="sp"></span><a href="./" style="color:var(--gold);font-weight:800;text-decoration:none">Play the game ↗</a><button id="out" class="hidden">Sign out</button></header>
+<main>
+  <div id="msg"></div>
+  <section class="hero2">
+    <h2>Put your brand on <em>every billboard</em> in London.</h2>
+    <p>Freshers is a free uni-life game set in London. Students walk past your billboard on campus, on Uxbridge Road, at the Arena and on Oxford Street, and can tap it to visit your site. Great for student deals, events, clubs, food spots and fashion.</p>
+    <div class="stats"><div><b id="stPlayers">-</b>students enrolled</div><div><b>Every billboard</b>your ad rotates across the map</div><div><b>Tap-through</b>players open your link</div></div>
+  </section>
+
+  <section id="login" class="card login">
+    <h3 style="margin-top:0">Sign in to the Ads Manager</h3>
+    <p class="note">Use your email. If you play Freshers you can use the same account.</p>
+    <label>Email <input id="email" type="email" autocomplete="email" /></label>
+    <label style="margin-top:10px">Password <input id="pw" type="password" autocomplete="current-password" placeholder="At least 6 characters" /></label>
+    <div class="row"><button class="gold" id="signin">Sign in</button><button id="signup">Create account</button></div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="two">
+      <div class="card">
+        <h3 style="margin-top:0">New campaign</h3>
+        <div class="grid">
+          <label>Brand <input id="aBrand" maxlength="40" placeholder="Your brand" /></label>
+          <label>Headline <input id="aHead" maxlength="40" placeholder="20% off for students" /></label>
+          <label>Sub line <input id="aSub" maxlength="70" placeholder="Show your student ID in store" /></label>
+          <label>Link (https://) <input id="aLink" type="url" placeholder="https://yourbrand.com" /></label>
+          <label>Background colour <input id="aColour" type="color" value="#121214" /></label>
+          <label>Image, 2:1 (optional) <input id="aImage" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+        </div>
+        <h4>Choose how long</h4>
+        <div class="pkgs" id="pkgs"><p class="note">Loading prices...</p></div>
+        <div class="row"><button class="gold" id="aPay">Continue to payment</button></div>
+        <p class="note">You pay securely on Stripe. Every ad is checked by the Freshers team before it goes live, usually within 24 hours. If we can't run it, you get a full refund.</p>
+      </div>
+      <div>
+        <div class="card"><h3 style="margin-top:0">Preview</h3><div class="bb" id="bb"><span class="tag">AD</span><div class="bbb" id="pBrand">YOUR BRAND</div><div class="bbh" id="pHead">Your headline here</div><div class="bbs" id="pSub">Your sub line</div></div></div>
+        <div class="card rules"><b style="color:var(--text)">Ad rules</b><ul>
+          <li>Freshers is played by students, including some under 18. No alcohol, gambling, vaping, tobacco, adult or dating ads.</li>
+          <li>No misleading claims, fake prices or copied brands. Follow the UK CAP Code.</li>
+          <li>Your link must be a safe https:// website you own or may promote.</li></ul></div>
+      </div>
+    </div>
+    <div class="card"><h3 style="margin-top:0">Your campaigns</h3><div class="list" id="myAds"><p class="note">No campaigns yet.</p></div></div>
+  </section>
+</main>
+</body>
+</html>

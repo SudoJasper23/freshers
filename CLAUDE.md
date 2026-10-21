@@ -30,7 +30,7 @@ Design doc: https://claude.ai/code/artifact/e125700e-00aa-41e3-b8b5-4e2c1c13c538
 - Namespaces `Freshers.Core`, `Freshers.Player`, `Freshers.World`, `Freshers.UI`, `Freshers.EditorTools`.
 - `[SerializeField] private` fields, PascalCase public members, no `?.` on UnityEngine.Object types.
 - Write `[UnityEngine.Range]` in files that have `using System;` (avoids clash with `System.Range`).
-- Unity 6 APIs: `FindFirstObjectByType`, not `FindObjectOfType`.
+- Unity 6 APIs: `FindAnyObjectByType` (not `FindFirstObjectByType` or `FindObjectOfType`, both deprecated).
 
 ## How to verify changes
 Claude can't press Play. After changes, tell the human exactly what to test in the editor, and ask them to paste any Console errors back.
