@@ -175,6 +175,12 @@ export function makeCharacter(look) {
     return { shoulder, elbow, fore, armStripe, hand, elbowJ };
   };
   const AL = arm(-1), AR = arm(1);
+  // a phone in your right hand (shown while you're on your phone)
+  const phoneG = group(AR.elbow, 0, -0.3, 0.05);
+  const phoneBody = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.14, 0.014), new THREE.MeshLambertMaterial({ color: '#111318' }));
+  const phoneScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.064, 0.124), new THREE.MeshBasicMaterial({ color: '#7fb2ff' }));
+  phoneScreen.position.z = 0.0075; phoneG.add(phoneBody, phoneScreen); phoneG.rotation.x = -0.25;
+  phoneG.visible = false;
 
   // ---- accessories (shown when the look has them) ----
   const acc = {};
@@ -299,6 +305,17 @@ export function makeCharacter(look) {
       body.position.y = 0.13;
       spine.rotation.set(0.08, 0, 0);
       head.rotation.set(0, 0, 0);
+      return;
+    }
+    phoneG.visible = !!root.texting;
+    if (root.texting && !root.sitting && speed < 0.3) {
+      L.thigh.rotation.x = R.thigh.rotation.x = 0; L.knee.rotation.x = R.knee.rotation.x = 0.04;
+      L.foot.rotation.x = R.foot.rotation.x = 0;
+      AR.shoulder.rotation.set(-0.95, 0, -0.22); AR.elbow.rotation.x = -1.35;
+      AL.shoulder.rotation.set(-0.55, 0, 0.28); AL.elbow.rotation.x = -1.2;
+      body.position.y = 0; spine.rotation.set(0.06, 0, 0);
+      head.rotation.set(0.42, Math.sin(t * 0.6) * 0.06, 0);
+      chestG.scale.y = 1 + Math.sin(t * 2) * 0.01;
       return;
     }
     if (root.sitting) {

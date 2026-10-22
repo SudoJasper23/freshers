@@ -55,6 +55,12 @@ Without it the game runs single-player and shows "Offline".
 - `src/map3d.js`: the map is now the live 3D city from above with a tappable label on every place and landmark (Lagos Life style). Area picker (campus, Shepherd's Bush, White City, Marble Arch, Hyde Park, whole map), Names toggle, Me, zoom, drag to pan, tap a building or the ground. Tap a place: Go / GPS / Cab / Nearest Tube. The old flat map is the "2D map" button.
 - Phone: new 📢 Ads Manager app (your real-brand campaigns, status, Pay for unpaid ones, prices, New campaign) and 🛍️ Store app.
 
+## v4.0 everything 3D
+- Corner minimap is a live 3D view (a second camera over you, drawn into the minimap's corner), with you, players, route and markers on top. The 2D map is gone: the map is always the 3D city.
+- `src/look.js`: gradient sky dome with a sun glow, drifting low-poly clouds, textured grass, paving and asphalt.
+- `src/studio.js`: 3D models of everything you buy: outfits on your character, accessories close up, bikes/scooters/cars, Store packs. Thumbnails in every shop + a spinning, draggable 3D preview at the top of the DEGESH shop and the jewellers.
+- 3D phone (tilted device with depth and glare, flips up when opened) and 3D sheet animations; your character holds a phone in the world while it's open.
+
 ## Code map
 | File | What it does |
 |---|---|
