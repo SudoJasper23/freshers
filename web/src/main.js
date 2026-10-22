@@ -343,6 +343,7 @@ let pendingHotspot = null, afterCard = null, seated = false;
 const W = () => inside || world;
 
 function enterInterior(place, action) {
+  if (trip?.mode === 'tube' && place.id === trip.from.id && !trip.tapped) setTimeout(tubeTripInside, 500);
   if (place.club) {
     const h = game.s.hour;
     if (!(h >= 20 || h < 4)) { game.notify(`${place.name} is closed. Doors open at 20:00.`, 'bad'); return; }
@@ -412,6 +413,7 @@ function exitInterior() {
   updateRide();
   updateMusic();
   updateMarker();
+  if (trip?.exiting && trip.to.id === p.id) { const t = trip.target; trip = null; if (Array.isArray(t) || t.id !== p.id) setTimeout(() => finishTrip(t), 300); }
 }
 
 const KIND_FOR = { TapIn: 'card', Register: 'register', Borrow: 'kiosk', BuyOutfit: 'shop' };
@@ -759,6 +761,8 @@ standBtn.addEventListener('click', e => {
   if (a === 'eat') eatMeal();
   if (a === 'bell' && busRide) { busRide.bell = true; busBarKey = ''; sfx.notify(); game.notify(`🔔 Ding! The bus will stop at ${BUS_STOPS[transit.nextStop()].name}.`); }
   if (a === 'off') getOffBus();
+  if (a === 'board') boardBus();
+  if (a === 'nowait') { busWait = null; standBtn.classList.add('hidden'); game.notify('You stopped waiting for the bus.'); }
   if ((a === 'seat' || a === 'deck') && busRide) {
     const S = transit.SLOTS, deck = S[busRide.slot].deck, want = a === 'seat' ? deck : deck === 'top' ? 'lower' : 'top';
     const opts = S.map((s, i) => i).filter(i => S[i].deck === want && i !== busRide.slot);
@@ -1083,7 +1087,9 @@ function finishMeal() {
 let tubeTrip = null, trainRide = null;
 function tubeTapIn() {
   const here = inside.place;
-  ui.showTubeDest(TUBE_STOPS.filter(st => st.id !== here.id), !game.s.flags.oyster, id => {
+  const preset = trip?.mode === 'tube' && trip.from.id === here.id && !trip.tapped ? trip.to.id : null;
+  const pick = preset ? (fn => fn(preset)) : (fn => ui.showTubeDest(TUBE_STOPS.filter(st => st.id !== here.id), !game.s.flags.oyster, fn));
+  pick(id => {
     const to = PLACES.find(p => p.id === id);
     if (!game.s.flags.oyster) { if (!game.apply('Transport', 500, 'Oyster card')) return game.notify("You can't afford an Oyster card.", 'bad'); game.s.flags.oyster = true; game.notify('🟦 You got an Oyster card.', 'good'); }
     ui.showCard({ title: `Touch in: Central line to ${to.name.replace(' ⊖', '')}`, oyster: true, onTap: () => {
@@ -1096,6 +1102,7 @@ function tubeTapIn() {
       const wait = Math.max(5, Math.min(14, transit.tubeEta(here.name.replace(' ⊖', ''), 'E') / 3));
       inside.callTrain(wait, `${to.name.replace(' ⊖', '')}`);
       game.notify(`🚇 Central line to ${to.name.replace(' ⊖', '')}: the next train is ${Math.ceil(wait)}s away. Head down to the platform.`, 'info');
+      if (trip?.mode === 'tube' && trip.from.id === here.id) { trip.tapped = true; const bh = hotspotOfKind('board'); if (bh) setTimeout(() => walkToHotspot(bh), 300); }
     });
   });
 }
@@ -1144,8 +1151,106 @@ function updateTrainRide() {
     game.completed('Tube'); game.emit('changed');
     sfx.notify();
     game.notify(`This is ${dest.place.name.replace(' ⊖', '')}. Mind the gap! Walk out through the barriers to the street.`, 'good');
+    if (trip?.mode === 'tube' && trip.to.id === dest.id) { trip.exiting = true; setTimeout(() => { const ex = hotspotOfKind('exit'); if (ex && inside === dest) walkToHotspot(ex); }, 1600); }
     setTimeout(() => dest.departTrain(), 3500);
   }
+}
+
+// ---------- getting somewhere: walk, your bike/scooter/car, the 207, the Tube, or a cab ----------
+let trip = null;    // a Tube journey: { mode: 'tube', target, from, to, tapped, exiting }
+let busWait = null; // waiting at a stop: { stop, dest, target, asked }
+const tName = t => (Array.isArray(t) ? 'your pin' : t.name.replace(' ⊖', ''));
+const tAt = t => (Array.isArray(t) ? t : t.door);
+function nearestStop(x, z) {
+  return Object.entries(BUS_STOPS).map(([id, s]) => ({ id, s, d: Math.hypot(x - s.out[0], z - s.out[1]) })).sort((a, b) => a.d - b.d)[0];
+}
+function stationNear(x, z) {
+  const r = regionOf(x, z);
+  let best = null, bd = 1e9;
+  for (const p of PLACES) if ((p.tube || p.id === 'station') && regionOf(p.door[0], p.door[1]) === r) { const d = Math.hypot(x - p.door[0], z - p.door[1]); if (d < bd) { bd = d; best = p; } }
+  return best ? { p: best, d: bd } : null;
+}
+function finishTrip(t) {
+  if (Array.isArray(t)) { if (inside) exitInterior(); walkTo(t[0], t[1]); return; }
+  if (inside?.id === t.id) return;
+  walkToPlace(t);
+}
+/** Tap Go on the map (or a mission across London): choose how to get there. */
+function travelTo(t) {
+  const at = tAt(t), [hx, hz] = herePos(), d = Math.round(Math.hypot(hx - at[0], hz - at[1]));
+  const across = regionOf(hx, hz) !== regionOf(at[0], at[1]);
+  if (!across && d < 18) return finishTrip(t);
+  const veh = game.s.vehicles || [], opts = [];
+  const mins = (m, speed) => `about ${Math.max(1, Math.round(m / (5.2 * speed) / 60 * 2))} min`;
+  if (!across) opts.push({ id: 'walk', icon: '🚶', name: 'Walk', sub: `${d} m · ${mins(d, 1)}`, price: 'Free' });
+  if (!across) for (const v of ['scooter', 'bike']) if (veh.includes(v)) opts.push({ id: 'ride:' + v, icon: v === 'bike' ? '🚲' : '🛴', name: v === 'bike' ? 'Ride your bike' : 'Ride your e-scooter', sub: mins(d, v === 'bike' ? 1.6 : 2.1), price: 'Free' });
+  if (veh.includes('car')) opts.push({ id: 'drive', icon: '🚗', name: 'Drive your car', sub: across ? 'Across London · about 25 min · parking £4' : mins(d, 3), price: across ? fmtMoney(400) : 'Free', cost: across ? 400 : 0 });
+  const s1 = nearestStop(hx, hz), s2 = nearestStop(at[0], at[1]);
+  if (!across && !inside?.place?.tube && s1.id !== s2.id && s1.d < 70 && s2.d < 70) opts.push({ id: 'bus', icon: '🚌', name: `207 bus to ${s2.s.name}`, sub: `From ${s1.s.name} · next bus ${etaText(transit.busEta(s1.id))}`, price: fmtMoney(175), cost: 175, from: s1.id, to: s2.id });
+  const a1 = stationNear(hx, hz), a2 = stationNear(at[0], at[1]);
+  if (a1 && a2 && a1.p.id !== a2.p.id && (across || d > 90)) opts.push({ id: 'tube', icon: '🚇', name: `Tube to ${a2.p.name.replace(' ⊖', '')}`, sub: `Central line from ${a1.p.name.replace(' ⊖', '')}${game.s.flags.oyster ? '' : ' · Oyster card £5 first'}`, price: fmtMoney(280 + (game.s.flags.oyster ? 0 : 500)), cost: 280, from: a1.p, to: a2.p });
+  const q = game.cabQuote([hx, hz], at);
+  opts.push({ id: 'cab', icon: '🚕', name: 'Book a cab', sub: `Picks you up now · ${q.metres} m`, price: fmtMoney(q.price), cost: q.price });
+  ui.showTravel(tName(t), opts.map(o => ({ ...o, off: o.cost ? !game.canAfford(o.cost) : false })), id => {
+    const o = opts.find(x => x.id === id);
+    if (id === 'walk') { if (game.s.riding) game.toggleRide(); return finishTrip(t); }
+    if (id.startsWith('ride:')) { game.s.riding = id.slice(5); game.emit('ride'); updateRide(); return finishTrip(t); }
+    if (id === 'drive') {
+      game.s.riding = 'car'; game.emit('ride'); updateRide();
+      if (!across) return finishTrip(t);
+      if (!game.apply('Transport', 400, 'Parking')) return game.notify("You can't afford parking.", 'bad');
+      fadeEl.innerHTML = `<div>🚗<b>Driving to ${tName(t)}</b><small>Across London · parking £4</small></div>`;
+      fadeEl.classList.remove('hidden'); sfx.action();
+      return setTimeout(() => {
+        if (inside) exitInterior();
+        game.advance(0.4);
+        const out = Array.isArray(t) ? 0 : (t.door[1] > t.z ? 1.4 : -1.4);
+        player.position.set(at[0], 0, at[1] + out); path = []; pendingPlace = null; cam.target.copy(player.position);
+        game.emit('changed');
+        setTimeout(() => fadeEl.classList.add('hidden'), 500);
+      }, 1400);
+    }
+    if (id === 'cab') return takeCab(t);
+    if (id === 'bus') return startBusTrip(t, o.from, o.to);
+    if (id === 'tube') return startTubeTrip(t, o.from, o.to);
+  });
+}
+function startTubeTrip(t, from, to) {
+  if (game.s.riding) game.toggleRide();
+  trip = { mode: 'tube', target: t, from, to, tapped: false, exiting: false };
+  game.notify(`🚇 Head to ${from.name.replace(' ⊖', '')} station and tap in for ${to.name.replace(' ⊖', '')}.`, 'info');
+  if (inside?.id === from.id) return tubeTripInside();
+  walkToPlace(from);
+}
+function tubeTripInside() {
+  if (!trip || trip.tapped || inside?.id !== trip.from.id) return;
+  const h = hotspotOfKind('tubein');
+  if (h) walkToHotspot(h);
+}
+function startBusTrip(t, from, to) {
+  if (inside) exitInterior();
+  if (game.s.riding) game.toggleRide();
+  busWait = { stop: from, dest: to, target: t, asked: '', key: '' };
+  const st = BUS_STOPS[from].out;
+  walkTo(st[0], st[1]);
+  game.notify(`🚌 Walk to the ${BUS_STOPS[from].name} stop and wait. Next 207 ${etaText(transit.busEta(from))}.`, 'info');
+}
+/** Standing at the bus stop: a countdown, and you get on when it pulls in. */
+function updateBusWait() {
+  if (!busWait || busRide) return;
+  const st = BUS_STOPS[busWait.stop], d = Math.hypot(player.position.x - st.out[0], player.position.z - st.out[1]);
+  if (inside || (!path.length && d > 6)) { busWait = null; standBtn.classList.add('hidden'); return; }
+  if (path.length) return;
+  const B = transit.bus, here = B.wait > 0 && B.at === busWait.stop;
+  const key = here ? 'here' : etaText(transit.busEta(busWait.stop));
+  if (key !== busWait.key) {
+    busWait.key = key;
+    standBtn.innerHTML = `<span class="nextstop">🚏 ${here ? 'The 207 is here' : `207 to ${BUS_STOPS[busWait.dest].name} · ${key}`}</span>${here ? '<button data-l="board" class="gold">🚌 Get on</button>' : ''}<button data-l="nowait" class="up">✕</button>`;
+    standBtn.classList.remove('hidden');
+    if (!here) player.rotation.y = Math.atan2(st.pole[0] - st.out[0], st.pole[1] - st.out[1]) + Math.PI / 2;
+  }
+  if (!here) busWait.asked = false;
+  else if (!sheetOpen && !busWait.asked) { busWait.asked = true; boardBus(); }
 }
 
 // ---------- the 207 bus: wait at the stop, tap on, sit on the top deck, ring the bell ----------
@@ -1173,7 +1278,7 @@ function boardBus() {
   const B = transit.bus;
   if (busRide || !(B.wait > 0 && B.at)) return;
   B.wait = Math.max(B.wait, 4); // the driver waits while you tap on
-  ui.showCard({ title: 'Tap on: 207 bus', oyster: !!game.s.flags.oyster, onTap: () => {
+  ui.showCard({ title: 'Tap on: 207 bus · £1.75', oyster: !!game.s.flags.oyster, contactless: !game.s.flags.oyster, onTap: () => {
     if (!game.apply('Transport', 175, '207 bus')) return { ok: false, text: 'Card declined' };
     return { ok: true, text: '✓ £1.75 · Hold on tight' };
   } }, ok => {
@@ -1181,7 +1286,8 @@ function boardBus() {
     if (game.s.riding) game.toggleRide();
     standUp(true);
     path = []; pendingPlace = null; pendingStudent = null;
-    busRide = { from: B.at, bell: false, left: false, slot: Math.floor(Math.random() * 4) * 2 + (Math.random() < 0.5 ? 1 : 0) };
+    busRide = { from: B.at, bell: false, left: false, slot: Math.floor(Math.random() * 4) * 2 + (Math.random() < 0.5 ? 1 : 0), dest: busWait?.dest || null, target: busWait?.target || null };
+    busWait = null;
     transit.setGhost(true);
     player.sitting = true;
     if (nameTag) nameTag.visible = false;
@@ -1207,12 +1313,14 @@ function updateBusRide() {
   const [x, y, z] = transit.seatPos(busRide.slot);
   player.position.set(x, y, z);
   player.rotation.y = transit.bus.heading + Math.PI / 2;
+  const B = transit.bus;
+  if (busRide.dest && !busRide.bell && !(B.wait > 0) && transit.nextStop() === busRide.dest) { busRide.bell = true; busBarKey = ''; sfx.notify(); game.notify(`🔔 Ding! You rang the bell for ${BUS_STOPS[busRide.dest].name}.`); }
   renderBusBar();
 }
 function getOffBus() {
   const B = transit.bus;
   if (!busRide) return;
-  const at = B.at || transit.nextStop();
+  const at = B.at || transit.nextStop(), then = busRide.target;
   busRide = null;
   transit.setGhost(false);
   player.sitting = false;
@@ -1223,6 +1331,7 @@ function getOffBus() {
   player.position.set(out[0], 0, out[1]);
   cam.target.copy(player.position);
   game.notify(`You got off the 207 at ${BUS_STOPS[at].name}.`);
+  if (then) setTimeout(() => finishTrip(then), 400);
 }
 transit.update.onStop = id => {
   if (!busRide) return;
@@ -1236,7 +1345,7 @@ const bigmap = new BigMap({
   waypoint: () => waypoint,
   here: () => herePos(),
   quote: at => ({ price: fmtMoney(game.cabQuote(herePos(), at).price) }),
-  onWalk: t => { if (Array.isArray(t)) { if (inside) exitInterior(); walkTo(t[0], t[1]); } else walkToPlace(t); },
+  onWalk: t => travelTo(t),
   onWaypoint: t => setWaypoint(t),
   onCab: t => takeCab(t),
   onTube: () => { const st = nearestTube(); if (st) walkToPlace(st); },
@@ -1253,7 +1362,7 @@ const map3d = new Map3D({
   here: () => herePos(),
   placeMeshes: () => world.placeMeshes, ground: () => world.ground,
   quote: at => ({ price: fmtMoney(game.cabQuote(herePos(), at).price) }),
-  onWalk: t => { if (Array.isArray(t)) { if (inside) exitInterior(); walkTo(t[0], t[1]); } else walkToPlace(t); },
+  onWalk: t => travelTo(t),
   onWaypoint: t => setWaypoint(t),
   onCab: t => takeCab(t),
   onTube: () => { const st = nearestTube(); if (st) walkToPlace(st); },
@@ -1314,11 +1423,7 @@ function nearestTube() {
 }
 function walkToPlace(place, action = null) {
   const [hx, hz] = herePos();
-  if (regionOf(hx, hz) !== regionOf(place.door[0], place.door[1])) {
-    const st = nearestTube();
-    game.notify(`${place.name} is across London. Take the Tube (Central line)${st ? ` from ${st.name}` : ''}, or a cab.`, 'info');
-    if (st && !(inside && inside.id === st.id)) { place = st; action = null; } else return;
-  }
+  if (regionOf(hx, hz) !== regionOf(place.door[0], place.door[1])) return travelTo(place);
   if (inside) {
     if (inside.id === place.id) { if (action) walkToAction(action); else game.notify(`You're already in the ${place.name}.`); return; }
     exitInterior();
@@ -1767,6 +1872,8 @@ function frame() {
   if (!sheetOpen && !game.paused) transit.update(dt);
   updateBusRide(dt);
   updateTrainRide();
+  updateBusWait();
+  if (trip?.tapped && !trainRide && !trip.boarded && inside?.id === trip.from.id && inside.trainStopped && !path.length && player.position.z < -6) { trip.boarded = true; boardTrain(); }
   updateTubeWait();
   if (!inside) world.city.update(dt, player);
   if (game.state) updateDelivery(dt, now);
@@ -1872,4 +1979,4 @@ gateThen(boot);
 
 // Debug hook for automated tests.
 window.__tapHot = h => walkToHotspot(h);
-window.__freshers = { map3d, meetPerson, camera, cam, game, player, ui, phone, walkToPlace, PLACES, students, enterInterior, exitInterior, world, bigmap, takeCab, setWaypoint, sitOn, standUp, goSit, get lounging() { return lounging; }, get path() { return path; }, transit, boardBus, getOffBus, tapBus, get busRide() { return busRide; }, get tubeWait() { return tubeWait; }, tubeTo, get inside() { return inside; }, get net() { return net; }, showFoodMenu, orderFood, eatMeal, tubeTapIn, boardTrain, useHotspot, get meal() { return meal; }, get trainRide() { return trainRide; }, get tubeTrip() { return tubeTrip; } };
+window.__freshers = { map3d, meetPerson, camera, cam, game, player, ui, phone, walkToPlace, PLACES, students, enterInterior, exitInterior, world, bigmap, takeCab, setWaypoint, sitOn, standUp, goSit, get lounging() { return lounging; }, get path() { return path; }, transit, boardBus, getOffBus, tapBus, get busRide() { return busRide; }, get tubeWait() { return tubeWait; }, tubeTo, get inside() { return inside; }, get net() { return net; }, showFoodMenu, orderFood, eatMeal, tubeTapIn, boardTrain, useHotspot, get meal() { return meal; }, get trainRide() { return trainRide; }, get tubeTrip() { return tubeTrip; }, travelTo, get trip() { return trip; }, get busWait() { return busWait; } };

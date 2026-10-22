@@ -163,8 +163,8 @@ export class Map3D {
     const walkMin = Math.max(1, Math.round(d / 5.2 / 60 * 2));
     const q = o.quote(at);
     this.card.innerHTML = `<div class="m3c-h">${isPlace ? `<i>${iconFor(t)}</i>` : '<i>📍</i>'}<div><b>${isPlace ? esc(t.name) : 'Dropped pin'}</b><small>${isPlace ? esc(t.blurb || '') : 'Somewhere on the map'}</small></div><button class="m3c-x" aria-label="Close">✕</button></div>
-      <div class="m3c-meta">${across ? '🚇 Across London: take the Central line' : `${d} m away · about ${walkMin} min on foot`}</div>
-      <div class="m3c-acts">${across ? '<button data-a="tube">🚇 Nearest Tube</button>' : '<button data-a="walk">🚶 Go</button><button data-a="pin">📍 GPS</button>'}${d > 40 ? `<button data-a="cab" class="gold">🚕 Cab ${q.price}</button>` : ''}</div>`;
+      <div class="m3c-meta">${across ? '🚇 Across London · tap Go to pick Tube, cab or car' : `${d} m away · about ${walkMin} min on foot`}</div>
+      <div class="m3c-acts"><button data-a="walk" class="gold">🧭 Go</button>${across ? '' : '<button data-a="pin">📍 GPS</button>'}</div>`;
     this.card.classList.remove('hidden');
     this.card.querySelector('.m3c-x').onclick = () => this.card.classList.add('hidden');
     this.card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {

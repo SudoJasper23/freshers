@@ -1005,6 +1005,16 @@ export class UI {
     w.querySelector('#xClose').onclick = () => this.close();
   }
 
+  /** How do you want to get there? */
+  showTravel(name, opts, onPick) {
+    const w = this.open(`<div class="menuhead" style="background:#1f2a44"><b>🧭 Going to ${esc(name)}</b><small>How do you want to get there?</small></div>
+      <div class="foodlist">${opts.map(o => `<button class="opt food" data-id="${esc(o.id)}" ${o.off ? 'disabled' : ''}>
+        <span class="ico">${o.icon}</span><span class="txt"><b>${esc(o.name)}</b><small>${esc(o.sub)}</small></span><span class="price">${esc(o.price)}</span></button>`).join('')}</div>
+      <button class="ghost" id="xClose">Not now</button>`);
+    w.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { this.close(); onPick(b.dataset.id); });
+    w.querySelector('#xClose').onclick = () => this.close();
+  }
+
   /** Pick where to go on the Central line, before tapping in. */
   showTubeDest(stops, needOyster, onPick) {
     const g = this.game, fare = 280 + (needOyster ? 500 : 0);
@@ -1024,11 +1034,13 @@ export class UI {
     const num = `FU${String(26000000 + h * 7).slice(0, 8)}`;
     const card = opts.oyster
       ? `<div class="idcard oyster" id="idcard"><div class="top"><b>OYSTER</b><span>⊖</span></div><div class="mid"><div class="who"><b>Transport for London</b><small>Pay as you go</small></div></div><div class="nfc">))))</div></div>`
+      : opts.contactless
+      ? `<div class="idcard" id="idcard" style="background:linear-gradient(135deg,#1d1d1f,#3a3a46)"><div class="top"><b>DEBIT</b><span>CONTACTLESS</span></div><div class="mid"><div class="who"><b>${esc(info.name)}</b><small>•••• ${String(1000 + (info.name.length * 977) % 9000)}</small></div></div><div class="nfc">))))</div></div>`
       : null;
     const w = this.open(card ? `${card}
       <div class="lec-k" style="margin-bottom:8px">${esc(opts.title || 'Card reader')}</div>
       <div class="reader" id="reader"><span class="light"></span><span id="readerText">Touch in at the yellow reader</span></div>
-      <button class="primary" id="tapCard">🟦 Touch in</button>
+      <button class="primary" id="tapCard">${opts.contactless ? '💳 Tap to pay' : '🟦 Touch in'}</button>
       <button class="ghost" id="xClose">Not now</button>` : `
       <div class="idcard" id="idcard" ${info.uniColour ? `style="background:linear-gradient(135deg, ${info.uniColour}, ${info.uniColour2})"` : ''}>
         <div class="top"><b>FRESHERS · ${esc(info.uniShort || 'UNI')}</b><span>GAME CARD</span></div>

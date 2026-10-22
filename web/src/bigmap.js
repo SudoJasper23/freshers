@@ -139,8 +139,8 @@ export class BigMap {
     const walkMin = Math.max(1, Math.round(d / 5.2 / 60 * 2)); // rough real minutes on foot
     const across = regionOf(me[0], me[1]) !== regionOf(at[0], at[1]);
     this.card.innerHTML = `<b>${isPlace ? esc(t.name) : 'Dropped pin'}</b><small>${isPlace ? esc(t.blurb) : 'Somewhere on the map'}</small>
-      <div class="bm-meta">${across ? 'Across London: take the Tube (Central line) from any station' : `${d} m away · about ${walkMin} min on foot`}</div>
-      <div class="bm-acts">${across ? '<button data-a="tube">🚇 Nearest Tube</button>' : '<button data-a="walk">🚶 Go</button><button data-a="pin">📍 GPS</button>'}${d > 40 ? `<button data-a="cab" class="gold">🚕 Cab ${q.price}</button>` : ''}</div>`;
+      <div class="bm-meta">${across ? 'Across London · tap Go to pick Tube, cab or car' : `${d} m away · about ${walkMin} min on foot`}</div>
+      <div class="bm-acts"><button data-a="walk" class="gold">🧭 Go</button>${across ? '' : '<button data-a="pin">📍 GPS</button>'}</div>`;
     this.card.classList.remove('hidden');
     this.card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
       const a = b.dataset.a;
