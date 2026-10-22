@@ -994,6 +994,28 @@ export class UI {
     w.querySelector('#xClose').onclick = () => { this.close(); if (!this.game.state) onDone?.(); };
   }
 
+  /** A restaurant menu: pick something to order. */
+  showFoodMenu(m, onPick) {
+    const g = this.game;
+    const w = this.open(`<div class="menuhead" style="background:${m.wall || '#2b2f3a'}"><b>${esc(m.title)}</b><small>Order at the counter · we bring it to your table</small></div>
+      <div class="foodlist">${m.items.map((it, i) => `<button class="opt food" data-i="${i}" ${g.canAfford(it.price) ? '' : 'disabled'}>
+        <span class="ico">${it.icon}</span><span class="txt"><b>${esc(it.name)}</b><small>Food +${it.hunger} · Energy +${it.energy}${it.stress < 0 ? ` · Stress ${it.stress}` : ''}${it.rep ? ` · Rep +${it.rep}` : ''}</small></span><span class="price">${fmt(it.price)}</span></button>`).join('')}</div>
+      <button class="ghost" id="xClose">Not now</button>`);
+    w.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { this.close(); onPick(m.items[+b.dataset.i]); });
+    w.querySelector('#xClose').onclick = () => this.close();
+  }
+
+  /** Pick where to go on the Central line, before tapping in. */
+  showTubeDest(stops, needOyster, onPick) {
+    const g = this.game, fare = 280 + (needOyster ? 500 : 0);
+    const w = this.open(`<div class="menuhead" style="background:#dc241f"><b>⊖ Central line</b><small>${needOyster ? 'First trip: an Oyster card is £5, then £2.80 a ride' : 'Pay as you go · £2.80 a ride'}</small></div>
+      <div class="foodlist">${stops.map(st => `<button class="opt food" data-id="${st.id}" ${g.canAfford(fare) ? '' : 'disabled'}>
+        <span class="ico">🚇</span><span class="txt"><b>${esc(st.name)}</b><small>${esc(st.area)}</small></span><span class="price">${fmt(fare)}</span></button>`).join('')}</div>
+      <button class="ghost" id="xClose">Not now</button>`);
+    w.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { this.close(); onPick(b.dataset.id); });
+    w.querySelector('#xClose').onclick = () => this.close();
+  }
+
   /** Tap your student card on the reader. cb(true) when the gate opens. */
   showCard(opts, cb) {
     const info = this.hooks.cardInfo();

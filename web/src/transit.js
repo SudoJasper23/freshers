@@ -21,6 +21,32 @@ export function buildTransit(scene, world) {
   // ---------- the bus ----------
   const bus = world.bus;
   bus.traverse(m => { if (m.material?.emissive && m.material.color.getHexString() === '1b2433') { m.material.transparent = true; m.material.opacity = 0.55; } });
+  // ---------- inside the bus: two decks of seats, poles, stairs, the driver and the card reader ----------
+  // Hidden until you ride; when you're on board the shell goes see-through and this stays solid.
+  const inner = new THREE.Group(); inner.visible = false; inner.userData.keep = true;
+  const M = c => new THREE.MeshLambertMaterial({ color: c });
+  const floorM = M('#4a4f5c'), seatM = M('#3b2a7a'), seatTop = M('#c8102e'), poleM = M('#ffcf3d'), skin = M('#8d5a3b'), shirt = M('#2b3a55'), readerM = M('#ffd400');
+  const ibox = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); inner.add(b); return b; };
+  ibox(9.2, 0.08, 2.4, floorM, 0, 0.32, 0);      // lower floor
+  ibox(9.2, 0.08, 2.4, floorM, 0, 1.52, 0);      // upper floor
+  const SLOTS = [];
+  for (let i = 0; i < 6; i++) for (const z of [-0.6, 0.6]) {   // top deck
+    const x = 3.6 - i * 1.25;
+    ibox(0.45, 0.42, 0.95, seatM, x, 1.77, z); ibox(0.12, 0.6, 0.95, seatTop, x - 0.28, 2.15, z);
+    SLOTS.push({ x: x + 0.05, y: 1.56, z, deck: 'top' });
+  }
+  for (let i = 0; i < 4; i++) for (const z of [-0.6, 0.6]) {   // lower deck (behind the doors)
+    const x = 0.6 - i * 1.25;
+    ibox(0.45, 0.42, 0.95, seatM, x, 0.57, z); ibox(0.12, 0.6, 0.95, seatTop, x - 0.28, 0.95, z);
+    SLOTS.push({ x: x + 0.05, y: 0.36, z, deck: 'lower' });
+  }
+  for (const x of [3.2, 1.6, -0.6, -3]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.2, 8), poleM); p.position.set(x, 0.95, 0); inner.add(p); }
+  for (let k = 0; k < 6; k++) ibox(0.4, 0.08, 0.9, floorM, -4.0 + k * 0.05, 0.5 + k * 0.2, 0.6 - k * 0.0); // stairs at the back
+  // driver in the cab at the front, and the yellow reader by the door
+  ibox(0.5, 0.6, 0.6, shirt, 4.05, 0.85, -0.6); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), skin); hd.position.set(4.05, 1.32, -0.6); inner.add(hd);
+  ibox(0.12, 1.1, 1.0, M('#1f2633'), 3.55, 0.85, -0.6);
+  ibox(0.18, 0.24, 0.12, readerM, 3.4, 1.05, 0.35);
+  bus.add(inner);
   // two passengers on the top deck
   const legs = [];
   for (let i = 0; i < ROUTE.length - 1; i++) {
@@ -155,15 +181,17 @@ export function buildTransit(scene, world) {
     update, busEta, tubeEta, trainState, BUS_STOPS,
     bus: B, busMesh: bus,
     /** Where a seated passenger goes on the top deck (world position). */
+    SLOTS,
     seatPos(slot = 0) {
-      const lx = 2.6 - slot * 1.6, lz = slot % 2 ? 0.55 : -0.55;
+      const S = SLOTS[slot % SLOTS.length], lx = S.x, lz = S.z;
       const c = Math.cos(B.heading), sn = Math.sin(B.heading);
-      return [bus.position.x + lx * c + lz * sn, 2.05, bus.position.z - lx * sn + lz * c];
+      return [bus.position.x + lx * c + lz * sn, S.y, bus.position.z - lx * sn + lz * c];
     },
     /** While you ride, the bus goes see-through so you can see yourself on the top deck. */
     setGhost(on) {
+      inner.visible = on;
       bus.traverse(m => {
-        if (!m.isMesh || !m.material) return;
+        if (!m.isMesh || !m.material || m.parent === inner) return;
         if (m.userData.op === undefined) m.userData.op = { t: m.material.transparent, o: m.material.opacity, d: m.material.depthWrite };
         const o = m.userData.op;
         m.material.transparent = on ? true : o.t; m.material.opacity = on ? Math.min(o.o, 0.32) : o.o; m.material.depthWrite = on ? false : o.d;

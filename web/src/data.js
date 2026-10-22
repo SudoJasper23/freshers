@@ -1,7 +1,7 @@
 // All game content in one place: places, activities, missions, outfits, businesses.
 // Designers edit this file; systems read it. Money is always in pence.
 
-export const VERSION = 'v4.0 web playtest';
+export const VERSION = 'v4.1 web playtest';
 
 // ---------- look ----------
 export const SKIN_TONES = ['#4d3020', '#734a30', '#946645', '#b8855c', '#ddb08f', '#f2cdb0'];
@@ -731,7 +731,7 @@ export const TIPS = [
 
 // ---------- inside the buildings ----------
 // Which buildings you can walk into (the rest open a menu at the door).
-export const WALK_IN = ['lecture', 'library', 'canteen', 'halls', 'su', 'degesh', 'club-afro', 'club-grime', 'club-dancehall', 'club-bhangra', 'club-house', 'club-lofi', 'arena', 'comedy', 'tower', 'vichouse'];
+export const WALK_IN = ['jollof', 'chicken', 'wok', 'ma-grill', 'ma-cafe', 'station', 'tube-sb', 'tube-wc', 'tube-ma', 'lecture', 'library', 'canteen', 'halls', 'su', 'degesh', 'club-afro', 'club-grime', 'club-dancehall', 'club-bhangra', 'club-house', 'club-lofi', 'arena', 'comedy', 'tower', 'vichouse'];
 export const CLUB_ENTRY = 800;
 
 // Library books: borrow at the self-service kiosk (tap your card), 7 days, 3 at a time.

@@ -327,6 +327,11 @@ export function makeCharacter(look) {
       body.position.y = -0.46;
       spine.rotation.set(0.05, 0, 0);
       head.rotation.y = Math.sin(t * 0.4) * 0.15;
+      if (root.eating) {
+        const bite = (Math.sin(t * 3.2) + 1) / 2;
+        AR.shoulder.rotation.set(-0.6 - bite * 0.7, 0, -0.25); AR.elbow.rotation.x = -1.2 - bite * 0.9;
+        head.rotation.set(0.15 + bite * 0.1, 0, 0);
+      }
       chestG.scale.y = 1 + Math.sin(t * 2) * 0.01;
       return;
     }
