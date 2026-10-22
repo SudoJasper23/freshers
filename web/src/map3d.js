@@ -43,7 +43,7 @@ export class Map3D {
       <div class="m3-top"><span class="m3-time"></span><span class="m3-on"></span><span class="m3-money"></span><button class="m3-x" aria-label="Close map">✕</button></div>
       <div class="m3-bar">
         <label class="m3-area">📍 <select aria-label="Jump to an area">${AREAS.map(a => `<option value="${a.id}">${a.name}</option>`).join('')}</select></label>
-        <button class="m3-names on">🏷️<span class="w"> Names</span></button><button class="m3-me">🧍<span class="w"> Me</span></button><button class="m3-2d">🗺️<span class="w"> 2D map</span></button>
+        <button class="m3-names on">🏷️<span class="w"> Names</span></button><button class="m3-me">🧍<span class="w"> Me</span></button>
       </div>
       <div class="m3-labels"></div>
       <div class="m3-card hidden"></div>
@@ -70,7 +70,6 @@ export class Map3D {
     }
     this.me = document.createElement('div'); this.me.className = 'm3me'; this.me.innerHTML = '<b>YOU</b>'; this.labelsEl.appendChild(this.me);
     el.querySelector('.m3-x').onclick = () => this.close();
-    el.querySelector('.m3-2d').onclick = () => { this.close(); o.open2d(); };
     el.querySelector('.m3-me').onclick = () => { const [x, z] = o.here(); this.fly(x, z, 70); };
     el.querySelector('.m3-names').onclick = e => { this.names = !this.names; e.currentTarget.classList.toggle('on', this.names); };
     el.querySelector('select').onchange = e => { const a = AREAS.find(x => x.id === e.target.value); this.fly(a.x, a.z, a.dist); };

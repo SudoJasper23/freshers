@@ -58,11 +58,38 @@ export class UI {
     return wrap;
   }
   close() {
+    this.stage?.stop(); this.stage = null;
     this.screens.innerHTML = '';
     this.attract = false; this.portrait = false;
     if (this.sheetOpen) { this.sheetOpen = false; this.hooks.onSheet?.(false); }
   }
   bind(root, sel, fn) { root.querySelectorAll(sel).forEach(el => el.addEventListener('click', () => fn(el.dataset.id, el))); }
+
+  // ---------- 3D thumbnails ----------
+  /** Spec for a 3D model of an outfit (on your character). */
+  outfitSpec(id) {
+    const o = OUTFITS.find(x => x.id === id); if (!o) return null;
+    const cat = o.cat || 'track', st = cat === 'cap' ? { cap: id } : cat === 'shoes' ? { shoes: id } : { outfit: id };
+    return { look: this.hooks.lookWith(st), frame: cat === 'cap' ? 'head' : cat === 'shoes' ? 'feet' : 'body' };
+  }
+  accSpec(id) {
+    const a = ACCESSORIES.find(x => x.id === id); if (!a) return null;
+    return { look: this.hooks.lookWith({ acc: { ...(this.game.s?.acc || {}), [a.slot]: id } }), frame: ['glasses', 'headphones'].includes(a.slot) ? 'head' : 'body' };
+  }
+  /** Put a 3D thumbnail in front of every .opt row (by data-id) in a sheet. */
+  thumbRows(w, specOf) {
+    const st = this.hooks.studio; if (!st) return;
+    w.querySelectorAll('.opt[data-id]').forEach(o => { if (!specOf(o.dataset.id)) return; o.querySelector('.swatch')?.remove(); o.insertAdjacentHTML('afterbegin', `<span class="t3" data-thumb3d="${esc(o.dataset.id)}"></span>`); });
+    st.fill(w, specOf);
+  }
+  /** A spinning 3D preview at the top of a sheet. */
+  stageIn(w, spec) {
+    const st = this.hooks.studio, host = w.querySelector('.stage3d');
+    if (!st || !host || !spec) return null;
+    this.stage?.stop();
+    this.stage = st.stage(host, spec);
+    return this.stage;
+  }
 
   // ---------- launch ----------
   /** The front page: the game's pitch on the left, sign-in / continue on the right, the live city behind. */
@@ -440,16 +467,21 @@ export class UI {
     const tabs = ACC_SLOTS.map(c => `<button class="chip ${c.id === slot ? 'on' : ''}" data-slot="${c.id}">${c.icon} ${c.name}</button>`).join('');
     const rows = ACCESSORIES.filter(a => a.slot === slot).map(a => {
       const own = s.accOwned.includes(a.id), on = s.acc[a.slot] === a.id;
-      return `<div class="item"><div class="sw" style="background:${a.colour}"></div><div class="nm"><b>${esc(a.name)}</b><small>${fmt(a.price)} · Rep +${a.rep}</small></div>
+      return `<div class="item"><div class="sw t3" data-thumb3d="${a.id}" style="background-color:${a.colour}"></div><div class="nm"><b>${esc(a.name)}</b><small>${fmt(a.price)} · Rep +${a.rep}</small></div>
         <div class="acts">${own ? `<button class="chip" data-wear="${a.id}">${on ? 'Take off' : 'Wear'}</button>` : `<button class="chip buy" data-buy="${a.id}" ${g.canAfford(a.price) ? '' : 'disabled'}>Buy ${fmt(a.price)}</button>`}</div></div>`;
     }).join('');
     const w = this.open(`<h2>💎 Westway Jewellers</h2><p class="sub">Balance ${fmt(s.money)}. Everything you wear shows on your character (and online players see it too).</p>
+      <div class="stage3d"></div>
       <div class="row" style="margin-bottom:10px">${tabs}</div><div class="shop">${rows}</div><button class="ghost" id="xClose">Done</button>`, { cls: 'shopsheet' });
     w.style.placeItems = 'center start'; w.style.background = 'rgba(5,9,26,0.2)';
     w.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => this.showAccessories(b.dataset.slot));
     w.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { g.buyAcc(b.dataset.buy); this.showAccessories(slot); });
     w.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => { g.wearAcc(b.dataset.wear); this.showAccessories(slot); });
     w.querySelector('#xClose').onclick = () => this.close();
+    this.hooks.studio?.fill(w, id => this.accSpec(id));
+    const first = ACCESSORIES.find(a => a.slot === slot);
+    this.stageIn(w, first ? this.accSpec(s.acc?.[slot] || first.id) : null);
+    w.querySelectorAll('.item .sw').forEach(el => el.addEventListener('click', () => { const sp = this.accSpec(el.dataset.thumb3d); if (sp) this.stage?.set(sp); }));
   }
 
   // ---------- bank: savings ----------
@@ -585,6 +617,7 @@ export class UI {
     const w = this.open(`<h2>Wardrobe</h2><p class="sub">Tap something to wear it. More at the DEGESH store (south side of campus).</p>${rows}<button class="ghost" id="xClose">Close</button>`);
     w.querySelector('#xClose').onclick = () => this.close();
     this.bind(w, '.opt', id => { g.wear(id); this.showWardrobe(); });
+    this.thumbRows(w, id => this.outfitSpec(id));
   }
 
   showHomeware() {
@@ -631,6 +664,7 @@ export class UI {
     const w = this.open(`<h2>Bike shop</h2><p class="sub">Get round campus faster. Use the 🚲 button to hop on and off.</p>${rows.join('')}<button class="ghost" id="xClose">Back</button>`);
     w.querySelector('#xClose').onclick = () => this.openPlace(TOWN);
     this.bind(w, '.opt', id => { g.buyVehicle(id); this.showVehicles(); });
+    this.thumbRows(w, id => (VEHICLES.some(v => v.id === id) ? { vehicle: id } : null));
   }
 
   /** The DEGESH store: browse a rack, try things on, buy. */
@@ -642,11 +676,12 @@ export class UI {
       const own = g.s.owned.includes(o.id), on = g.isWearing(o.id);
       const action = on ? '<span class="tag">Wearing</span>' : own ? `<button class="chip" data-wear="${o.id}">Wear</button>` : `<button class="chip buy" data-buy="${o.id}" ${g.canAfford(o.price) ? '' : 'disabled'}>Buy ${fmt(o.price)}</button>`;
       return `<div class="item ${trying === o.id ? 'trying' : ''}">
-        <div class="sw" style="background:${o.suit}">${o.piping ? `<i style="background:${o.piping}"></i>` : ''}</div>
+        <div class="sw t3" data-thumb3d="${o.id}" style="background-color:${o.suit}"></div>
         <div class="nm"><b>${esc(o.name)}</b><small>${o.event ? '🔥 Limited · ' : ''}${o.price ? `${fmt(o.price)} · ` : ''}Rep +${o.rep}</small></div>
         <div class="acts">${own ? '' : `<button class="chip" data-try="${o.id}">${trying === o.id ? 'Trying ✓' : 'Try on'}</button>`}${action}</div></div>`;
     }).join('');
-    const w = this.open(`<h2>DEGESH</h2><p class="sub">Balance ${fmt(g.s.money)}. Try things on before you buy. Every new piece gets you Rep.</p>
+    const w = this.open(`<h2>DEGESH</h2><p class="sub">Balance ${fmt(g.s.money)}. Try things on before you buy. Every new piece gets you Rep. Drag the model to spin it.</p>
+      <div class="stage3d"></div>
       <div class="row" style="margin-bottom:10px">${tabs}</div><div class="shop">${cards}</div>
       <button class="reallink" id="xDrops" style="width:100%">🆕 New drops from degeshfashions.com</button>
       <a class="reallink" href="${DEGESH_URL}" target="_blank" rel="noopener">🛍️ Shop the real DEGESH collection ↗</a>
@@ -661,6 +696,9 @@ export class UI {
     w.querySelector('#xClose').onclick = () => { done(); this.close(); };
     w.addEventListener('pointerdown', e => { if (e.target === w) done(); });
     w.querySelector('#xDrops').onclick = () => { done(); this.showDrops(); };
+    this.hooks.studio?.fill(w, id => this.outfitSpec(id));
+    this.stageIn(w, trying ? this.outfitSpec(trying) : { look: this.hooks.lookWith({}), frame: 'body' });
+    w.querySelectorAll('.item .sw').forEach(el => el.addEventListener('click', () => { const sp = this.outfitSpec(el.dataset.thumb3d); if (sp) this.stage?.set(sp); }));
   }
 
   /** Library self-service kiosk: borrow and return books. */
@@ -879,6 +917,8 @@ export class UI {
       <button class="ghost" id="xClose">Close</button>`;
     w.querySelector('#xClose').onclick = () => this.close();
     w.querySelector('#sCheck').onclick = async () => { w.querySelector('#sMsg').textContent = 'Checking...'; const n = await this.hooks.claimStore(); w.querySelector('#sMsg').textContent = n ? `🎉 ${n} item${n > 1 ? 's' : ''} added to your game!` : 'Nothing new yet. It can take up to a minute after paying.'; };
+    w.querySelectorAll('[data-buy]').forEach(o => { const p = items.find(x => x.id === o.dataset.buy); o.insertAdjacentHTML('afterbegin', `<span class="t3" data-thumb3d="${esc(p.id)}"></span>`); });
+    this.hooks.studio?.fill(w, id => { const p = items.find(x => x.id === id), g = p?.grant_data || {}; if (!p) return null; return g.outfit ? { look: this.hooks.lookWith({ outfit: g.outfit }), frame: 'body' } : { cash: g.cash || 25000 }; });
     w.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
       const p = items.find(x => x.id === b.dataset.buy);
       if (!cloud.user) return (w.querySelector('#sMsg').textContent = 'Sign in to buy (Menu > Account).');

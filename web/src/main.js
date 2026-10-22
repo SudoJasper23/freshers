@@ -32,6 +32,8 @@ import { ROADS, regionOf } from './city.js';
 import { buildTransit, BUS_STOPS } from './transit.js';
 import { BigMap } from './bigmap.js';
 import { Map3D } from './map3d.js';
+import { applyLook } from './look.js';
+import { Studio } from './studio.js';
 import { COUNTRIES } from './content.js';
 installExtras(Game);
 Feeds.start();
@@ -64,6 +66,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 600);
 const world = new World(scene);
 const transit = buildTransit(scene, world);
+const look = applyLook(scene, world, { quality: typeof gfx === 'string' ? gfx : 'high' });
 const game = new Game();
 
 // ---------- player ----------
@@ -157,6 +160,8 @@ const ui = new UI(game, {
     return { name: profile.name, look: profile.look, lost: !!game.s.flags.lostCard, uniName: u.name, uniShort: u.short, uniColour: u.colour, uniColour2: u.colour2, studentNo: game.s?.studentNo || profile?.studentNo, courseName: c && c.id !== 'general' ? c.name : 'Foundation Year' };
   },
   sfx: name => (sfx[name] || sfx.tap)(),
+  studio: new Studio(),
+  lookWith: st => fullLook(profile?.look || defaultLook, { ...(game.state || { outfit: 'royal' }), ...st }),
   claimStore: () => claimStore(),
   storeOpened: () => { storeWatchUntil = Date.now() + 10 * 60 * 1000; },
   beep: ok => (ok ? sfx.moneyIn() : sfx.bad()),
@@ -1259,6 +1264,7 @@ function updatePlayer(dt) {
   if (!driving) { car.v = 0; car.heading = player.rotation.y; cam.follow = false; }
   speedo.classList.toggle('hidden', !driving);
   if (driving) speedo.innerHTML = `<b>${Math.round(Math.abs(car.v) * 2.237)}</b><small>mph</small>`;
+  player.texting = phone.isOpen?.() || false;
   player.animate(dt, speed);
   if (speed > 0) { stepTimer -= dt; if (stepTimer <= 0) { stepTimer = speed > 7 ? 0.27 : 0.38; sfx.step(); } }
 
@@ -1526,42 +1532,49 @@ function updateMarker() {
 const mini = document.querySelector('#minimap canvas');
 const mctx = mini.getContext('2d');
 const MAP_R = 55; // metres shown each side of you
+// The corner minimap is a live 3D view: a second camera above you, drawn into the minimap's corner
+// of the screen. A small 2D layer on top adds you, other players, your route and markers.
+const miniCam = new THREE.PerspectiveCamera(42, 1, 1, 420);
+const miniEl = document.getElementById('minimap');
+let miniRect = null;
+addEventListener('resize', () => { miniRect = null; });
 function drawMinimap() {
-  const W = mini.width, S = W / (MAP_R * 2);
+  if (!miniEl.offsetParent || map3d.active) return;
+  const r = miniRect ||= miniEl.getBoundingClientRect();
+  if (!r.width) { miniRect = null; return; }
   const cx = player.position.x, cz = player.position.z;
-  const X = x => (x - cx + MAP_R) * S, Z = z => (z - cz + MAP_R) * S;
-  mctx.fillStyle = '#4f8a40'; mctx.fillRect(0, 0, W, W);
-  mctx.fillStyle = '#bdb7aa'; mctx.fillRect(X(58), Z(-57), 130 * S, 114 * S);
-  mctx.fillStyle = '#3a3e47'; mctx.fillRect(X(-62), Z(59), 252 * S, 37 * S); mctx.fillRect(X(-62), Z(96), 120 * S, 90 * S);
-  mctx.fillStyle = '#bdb7aa'; mctx.fillRect(X(112), Z(96), 76 * S, 84 * S);
-  mctx.fillStyle = '#cfc8b8'; mctx.fillRect(X(58), Z(94), 54 * S, 30 * S);
-  mctx.fillStyle = '#5f9b4c'; mctx.fillRect(X(58), Z(125), 54 * S, 55 * S);
-  mctx.fillStyle = '#3d6f8f'; mctx.fillRect(X(61), Z(171), 38 * S, 8 * S);
-  mctx.fillStyle = '#cfc8b8';
-  mctx.fillRect(X(-3), Z(-55), 6 * S, 110 * S); mctx.fillRect(X(-55), Z(-3), 110 * S, 6 * S);
-  mctx.fillRect(X(-47), Z(-39), 92 * S, 4 * S); mctx.fillRect(X(8), Z(10), 44 * S, 4 * S);
-  mctx.fillStyle = '#34373e';
-  for (const [rx, rz, rw, rd] of ROADS) mctx.fillRect(X(rx - rw / 2), Z(rz - rd / 2), rw * S, rd * S);
-  mctx.fillStyle = '#3f9a4a'; mctx.fillRect(X(41), Z(-53.5), 16 * S, 11 * S);
-  for (const p of PLACES) { mctx.fillStyle = p.colour; mctx.fillRect(X(p.x - p.w / 2), Z(p.z - p.d / 2), p.w * S, p.d * S); }
-  mctx.fillStyle = '#ffffff';
-  for (const st of students.list) if (st.char.visible) { mctx.beginPath(); mctx.arc(X(st.char.position.x), Z(st.char.position.z), 3, 0, 7); mctx.fill(); }
-  mctx.fillStyle = '#ff9a3d';
-  for (const c of world.city.cars) mctx.fillRect(X(c.mesh.position.x) - 3, Z(c.mesh.position.z) - 3, 6, 6);
-  if (net) { mctx.fillStyle = '#39d98a'; for (const o of net.others.values()) { mctx.beginPath(); mctx.arc(X(o.char.position.x), Z(o.char.position.z), 4, 0, 7); mctx.fill(); } }
+  miniCam.position.set(cx, 78, cz + 34);
+  miniCam.lookAt(cx, 0, cz - 4);
+  // render the city into the minimap's corner of the main canvas
+  const H = renderer.domElement.clientHeight;
+  renderer.setScissorTest(true);
+  renderer.setScissor(r.left, H - r.bottom, r.width, r.height);
+  renderer.setViewport(r.left, H - r.bottom, r.width, r.height);
+  const sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+  renderer.clear();
+  renderer.render(scene, miniCam);
+  renderer.shadowMap.autoUpdate = sh;
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, renderer.domElement.clientWidth, H);
+  // overlay: project world points into the minimap
+  const W = mini.width, v = new THREE.Vector3();
+  const P = (x, z, y = 0) => { v.set(x, y, z).project(miniCam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * W, v.z < 1]; };
+  mctx.clearRect(0, 0, W, W);
   if (path.length) {
-    mctx.strokeStyle = '#ffcf3d'; mctx.lineWidth = 3; mctx.beginPath(); mctx.moveTo(X(cx), Z(cz));
-    for (const [x, z] of path) mctx.lineTo(X(x), Z(z));
+    mctx.strokeStyle = '#ffcf3d'; mctx.lineWidth = 4; mctx.beginPath(); const [sx, sy] = P(cx, cz); mctx.moveTo(sx, sy);
+    for (const [x, z] of path) { const [px, py] = P(x, z); mctx.lineTo(px, py); }
     mctx.stroke();
   }
-  if (job) { const [tx, tz] = jobTarget(); mctx.fillStyle = '#39d98a'; mctx.strokeStyle = '#000'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(X(tx), Z(tz), 7, 0, 7); mctx.fill(); mctx.stroke(); }
-  streets.minimap(mctx, X, Z);
-  if (marker.visible && marker.userData.pos) { const p = marker.userData.pos; mctx.fillStyle = '#ffcf3d'; mctx.fillRect(X(p[0]) - 6, Z(p[1]) - 6, 12, 12); }
-  const r = player.rotation.y;
-  mctx.save(); mctx.translate(X(cx), Z(cz)); mctx.rotate(-r + Math.PI);
-  mctx.fillStyle = '#ffcf3d'; mctx.strokeStyle = '#000'; mctx.lineWidth = 2;
-  mctx.beginPath(); mctx.moveTo(0, -10); mctx.lineTo(7, 8); mctx.lineTo(-7, 8); mctx.closePath(); mctx.fill(); mctx.stroke();
+  if (net) { mctx.fillStyle = '#39d98a'; mctx.strokeStyle = '#000'; mctx.lineWidth = 2; for (const o of net.others.values()) { const [x, y, ok] = P(o.char.position.x, o.char.position.z); if (ok) { mctx.beginPath(); mctx.arc(x, y, 6, 0, 7); mctx.fill(); mctx.stroke(); } } }
+  if (job) { const [tx, tz] = jobTarget(); const [x, y] = P(tx, tz); mctx.fillStyle = '#39d98a'; mctx.strokeStyle = '#000'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(x, y, 9, 0, 7); mctx.fill(); mctx.stroke(); }
+  if (marker.visible && marker.userData.pos) { const p = marker.userData.pos; const [x, y] = P(p[0], p[1]); mctx.fillStyle = '#ffcf3d'; mctx.strokeStyle = '#000'; mctx.lineWidth = 2; mctx.fillRect(x - 7, y - 7, 14, 14); mctx.strokeRect(x - 7, y - 7, 14, 14); }
+  if (waypoint) { const [x, y] = P(waypoint[0], waypoint[1]); mctx.fillStyle = '#b07cff'; mctx.beginPath(); mctx.arc(x, y, 8, 0, 7); mctx.fill(); }
+  const [px, py] = P(cx, cz, 0.5), rot = player.rotation.y;
+  mctx.save(); mctx.translate(px, py); mctx.rotate(-rot + Math.PI);
+  mctx.fillStyle = '#ffcf3d'; mctx.strokeStyle = '#000'; mctx.lineWidth = 3;
+  mctx.beginPath(); mctx.moveTo(0, -14); mctx.lineTo(10, 11); mctx.lineTo(-10, 11); mctx.closePath(); mctx.fill(); mctx.stroke();
   mctx.restore();
+  mctx.fillStyle = 'rgba(0,0,0,.55)'; mctx.fillRect(W / 2 - 14, 4, 28, 22); mctx.fillStyle = '#fff'; mctx.font = '800 16px Inter, Arial'; mctx.textAlign = 'center'; mctx.fillText('N', W / 2, 21);
 }
 mini.addEventListener('click', () => { if (game.state && !sheetOpen) map3d.open(); });
 document.getElementById('mapBtn').addEventListener('click', () => { if (game.state && !sheetOpen) map3d.open(); });
@@ -1586,6 +1599,7 @@ function frame() {
   students.update(dt, inside ? new THREE.Vector3(9999, 0, 9999) : player.position, now);
   net?.update(dt, player);
   updateCamera(dt);
+  look.update(dt, camera, world.sun, !inside);
   updateOcclusion();
   if (ring.material.opacity > 0) ring.material.opacity = Math.max(0, ring.material.opacity - dt * 1.2);
   if (marker.visible) {
