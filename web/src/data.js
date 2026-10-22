@@ -1,7 +1,7 @@
 // All game content in one place: places, activities, missions, outfits, businesses.
 // Designers edit this file; systems read it. Money is always in pence.
 
-export const VERSION = 'v4.1 web playtest';
+export const VERSION = 'v4.2 web playtest';
 
 // ---------- look ----------
 export const SKIN_TONES = ['#4d3020', '#734a30', '#946645', '#b8855c', '#ddb08f', '#f2cdb0'];

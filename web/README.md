@@ -55,6 +55,11 @@ Without it the game runs single-player and shows "Offline".
 - `src/map3d.js`: the map is now the live 3D city from above with a tappable label on every place and landmark (Lagos Life style). Area picker (campus, Shepherd's Bush, White City, Marble Arch, Hyde Park, whole map), Names toggle, Me, zoom, drag to pan, tap a building or the ground. Tap a place: Go / GPS / Cab / Nearest Tube. The old flat map is the "2D map" button.
 - Phone: new 📢 Ads Manager app (your real-brand campaigns, status, Pay for unpaid ones, prices, New campaign) and 🛍️ Store app.
 
+## v4.2 choose how you travel
+- Tap **🧭 Go** on the map (or a mission across London) and pick: **Walk**, **ride your bike/e-scooter**, **drive your car** (parking £4 across London), the **207 bus**, the **Tube**, or **book a cab**. Only the options that make sense for that trip are shown.
+- **Bus:** you walk to the nearest stop and wait, with a live countdown. When the 207 pulls in you get on, pay at the reader (Oyster, or contactless), ride, the bell rings for your stop, you get off and walk the rest.
+- **Tube:** you walk into the station, touch in for your destination, go down to the platform, board when the doors open, ride, then walk out of the other station to where you're going.
+
 ## v4.1 inside the bus, the Tube and restaurants
 - **Restaurants** (Pie & Mash, Chicken Palace, Chinatown Wok, Marble Arch Grill, Marble Arch Café): walk in, order at the counter or from your table, the food is brought to your seat, tap Eat and your character eats it. Food, Energy and Stress change, time passes.
 - **Tube stations** (Ealing Broadway, Shepherd's Bush, White City, Marble Arch): pick a destination, buy an Oyster the first time, touch in at the barriers, wait on the platform with the countdown board, board when the doors open, sit down, ride, and get off at the other station.
