@@ -209,3 +209,38 @@ export const MANIFESTOS = [
   'Better Wi-Fi in the house', 'Late-night bus back from the city', 'Mental health first aiders in every building', 'Bring back Wednesday sports socials',
   'Lecture recordings for every module', 'Cheaper gym membership', 'A DEGESH x SU merch drop', 'Free breakfast in exam week',
 ];
+
+// ---------- restaurants you can walk into, sit down, order and eat ----------
+// price in pence; hunger/energy/stress are what eating it does. col = colours of the food on the plate.
+export const MENUS = {
+  jollof: { title: 'Pie & Mash', staff: '#f4f4f4', floor: '#d9d2c2', wall: '#2f6b46', counter: '#e8e4da', items: [
+    { id: 'pie', icon: '🥧', name: 'Pie, mash and liquor', price: 650, hunger: 55, energy: 12, stress: -4, col: ['#c9893b', '#f2ead2', '#7fae5a'] },
+    { id: 'pie2', icon: '🥧', name: 'Double pie and mash', price: 890, hunger: 75, energy: 15, stress: -5, col: ['#c9893b', '#c9893b', '#f2ead2'] },
+    { id: 'eels', icon: '🐟', name: 'Jellied eels', price: 500, hunger: 25, energy: 6, stress: -2, rep: 1, col: ['#b8c4a8', '#e0e6d6'] },
+    { id: 'tea', icon: '☕', name: 'Mug of builder\'s tea', price: 150, hunger: 3, energy: 8, stress: -4, drink: true, col: ['#a0603a'] },
+  ] },
+  chicken: { title: 'Chicken Palace', staff: '#e5484d', floor: '#efe6d6', wall: '#e5484d', counter: '#ffcf3d', items: [
+    { id: 'wings', icon: '🍗', name: '2 wings and chips', price: 399, hunger: 45, energy: 18, stress: -3, col: ['#c8702a', '#f2c94c'] },
+    { id: 'burger', icon: '🍔', name: 'Fillet burger meal', price: 599, hunger: 60, energy: 18, stress: -3, col: ['#d9a35a', '#c8702a', '#f2c94c'] },
+    { id: 'bucket', icon: '🪣', name: 'Bucket to share (6 pieces)', price: 1099, hunger: 80, energy: 22, stress: -6, rep: 2, col: ['#c8702a', '#c8702a', '#c8702a', '#f2c94c'] },
+    { id: 'cola', icon: '🥤', name: 'Fizzy drink', price: 150, hunger: 2, energy: 10, stress: -1, drink: true, col: ['#3b1f12'] },
+  ] },
+  wok: { title: 'Chinatown Wok', staff: '#121214', floor: '#3a1414', wall: '#b8141a', counter: '#121214', items: [
+    { id: 'chowmein', icon: '🍜', name: 'Chicken chow mein', price: 750, hunger: 55, energy: 14, stress: -4, col: ['#d9a35a', '#7fae5a', '#e8d29a'] },
+    { id: 'saltpepper', icon: '🍟', name: 'Salt and pepper chips', price: 450, hunger: 35, energy: 10, stress: -2, col: ['#f2c94c', '#c8102e'] },
+    { id: 'duck', icon: '🦆', name: 'Crispy duck and rice', price: 950, hunger: 65, energy: 16, stress: -5, col: ['#8a3f1f', '#f5f5f0'] },
+    { id: 'boba', icon: '🧋', name: 'Bubble tea', price: 450, hunger: 5, energy: 10, stress: -4, drink: true, col: ['#c9a27a'] },
+  ] },
+  'ma-grill': { title: 'Edgware Road Grill', staff: '#f4f4f4', floor: '#e6dcc6', wall: '#8a5a2b', counter: '#c9b48f', items: [
+    { id: 'shawarma', icon: '🌯', name: 'Chicken shawarma wrap', price: 700, hunger: 55, energy: 12, stress: -4, col: ['#e8d29a', '#c8702a', '#7fae5a'] },
+    { id: 'mixedgrill', icon: '🍢', name: 'Mixed grill platter', price: 1300, hunger: 80, energy: 20, stress: -6, rep: 2, col: ['#8a3f1f', '#c8702a', '#f5f5f0', '#7fae5a'] },
+    { id: 'falafel', icon: '🧆', name: 'Falafel and hummus', price: 600, hunger: 45, energy: 12, stress: -4, col: ['#8a5a2b', '#e8d8b0'] },
+    { id: 'minttea', icon: '🍵', name: 'Fresh mint tea', price: 250, hunger: 2, energy: 6, stress: -6, drink: true, col: ['#7fae5a'] },
+  ] },
+  'ma-cafe': { title: 'Hyde Park Café', staff: '#2f5d3a', floor: '#e3d5b8', wall: '#2f5d3a', counter: '#e8e4da', items: [
+    { id: 'flatwhite', icon: '☕', name: 'Flat white', price: 320, hunger: 4, energy: 12, stress: -3, drink: true, col: ['#c9a27a'] },
+    { id: 'baconroll', icon: '🥓', name: 'Bacon roll', price: 450, hunger: 35, energy: 10, stress: -2, col: ['#d9a35a', '#c8102e'] },
+    { id: 'croissant', icon: '🥐', name: 'Almond croissant', price: 280, hunger: 20, energy: 8, stress: -2, col: ['#d9a35a'] },
+    { id: 'icecream', icon: '🍦', name: 'Ice cream', price: 300, hunger: 10, energy: 6, stress: -5, col: ['#f5e6c8', '#f2a1b8'] },
+  ] },
+};

@@ -55,6 +55,11 @@ Without it the game runs single-player and shows "Offline".
 - `src/map3d.js`: the map is now the live 3D city from above with a tappable label on every place and landmark (Lagos Life style). Area picker (campus, Shepherd's Bush, White City, Marble Arch, Hyde Park, whole map), Names toggle, Me, zoom, drag to pan, tap a building or the ground. Tap a place: Go / GPS / Cab / Nearest Tube. The old flat map is the "2D map" button.
 - Phone: new 📢 Ads Manager app (your real-brand campaigns, status, Pay for unpaid ones, prices, New campaign) and 🛍️ Store app.
 
+## v4.1 inside the bus, the Tube and restaurants
+- **Restaurants** (Pie & Mash, Chicken Palace, Chinatown Wok, Marble Arch Grill, Marble Arch Café): walk in, order at the counter or from your table, the food is brought to your seat, tap Eat and your character eats it. Food, Energy and Stress change, time passes.
+- **Tube stations** (Ealing Broadway, Shepherd's Bush, White City, Marble Arch): pick a destination, buy an Oyster the first time, touch in at the barriers, wait on the platform with the countdown board, board when the doors open, sit down, ride, and get off at the other station.
+- **The 207 bus** now has a real inside: two decks of seats, poles, stairs, the driver and the reader. Tap on to pay, then change seat or go up/downstairs while you ride.
+
 ## v4.0 everything 3D
 - Corner minimap is a live 3D view (a second camera over you, drawn into the minimap's corner), with you, players, route and markers on top. The 2D map is gone: the map is always the 3D city.
 - `src/look.js`: gradient sky dome with a sun glow, drifting low-poly clouds, textured grass, paving and asphalt.

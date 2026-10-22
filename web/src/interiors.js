@@ -8,9 +8,10 @@ import { mulberry } from './world.js';
 import { Feeds } from './feeds.js';
 import { drawCover, drawProduct, loadImage } from './art.js';
 import { PEOPLE_NAMES } from './social.js';
+import { MENUS } from './content.js';
 
 const CELL = 0.5;
-const ORIGINS = { lecture: 1000, library: 1250, canteen: 1500, halls: 1750, su: 2000, degesh: 2250, 'club-afro': 2500, 'club-grime': 2750, 'club-dancehall': 3000, 'club-bhangra': 3250, 'club-house': 3500, 'club-lofi': 3750, arena: 4000, comedy: 4300, tower: 4600, vichouse: 4900 };
+const ORIGINS = { jollof: 5200, chicken: 5450, wok: 5700, 'ma-grill': 5950, 'ma-cafe': 6200, station: 6500, 'tube-sb': 6800, 'tube-wc': 7100, 'tube-ma': 7400, lecture: 1000, library: 1250, canteen: 1500, halls: 1750, su: 2000, degesh: 2250, 'club-afro': 2500, 'club-grime': 2750, 'club-dancehall': 3000, 'club-bhangra': 3250, 'club-house': 3500, 'club-lofi': 3750, arena: 4000, comedy: 4300, tower: 4600, vichouse: 4900 };
 const HOODIES = ['#d93636', '#262626', '#34995a', '#f2bf33', '#8c59bf', '#e6e6e6', '#f2802a', '#4cb3d9'];
 
 const matCache = {};
@@ -132,6 +133,26 @@ export class Interior {
     h.ring = ring; h.labelSprite = label;
   }
 
+  /** A plate of food on a table (local coords). Returns the group; its .bites shrink as you eat. */
+  plate(x, z, cols, y = 0.79, drink = false) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    if (drink) {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.22, 14), mat('#f4f4f4')); cup.position.y = 0.11; g.add(cup);
+      const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 14), mat(cols[0] || '#a0603a')); liq.position.y = 0.21; g.add(liq);
+      g.bites = [liq];
+    } else {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.04, 22), mat('#fbfaf5')); p.position.y = 0.02; g.add(p);
+      g.bites = cols.map((c, i) => {
+        const a = (i / Math.max(1, cols.length)) * Math.PI * 2;
+        const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11 + (i === 0 ? 0.03 : 0), 0), mat(c));
+        b.position.set(Math.cos(a) * 0.12, 0.09, Math.sin(a) * 0.12); b.scale.y = 0.65; g.add(b); return b;
+      });
+    }
+    this.group.add(g);
+    return g;
+  }
+
   /** Somewhere to sit or lie: tap it and you walk over and sit down (or get into bed). */
   seat(s) {
     const hit = new THREE.Mesh(new THREE.BoxGeometry(s.w || 1.1, 1.3, s.d || 1.1), new THREE.MeshBasicMaterial({ visible: false }));
@@ -186,6 +207,12 @@ export class Interior {
     };
     return { mesh: m, draw };
   }
+
+  // ---------- the Tube train (stations only) ----------
+  callTrain(wait, dest) { const s = this.trainState; if (!s) return; if (s.phase === 'stopped' || s.phase === 'arriving' || s.phase === 'due') return; s.phase = 'due'; s.t = 0; s.wait = wait; s.dest = dest; s.closing = false; s.bt = 0; }
+  trainIn() { const s = this.trainState; if (!s) return; s.phase = 'arriving'; s.t = 0; s.x = -70; s.closing = false; this.train.visible = true; }
+  departTrain() { const s = this.trainState; if (!s) return; s.closing = true; setTimeout(() => { s.phase = 'departing'; s.v = 0; }, 1300); }
+  get trainStopped() { return this.trainState?.phase === 'stopped' && !this.trainState.closing; }
 
   // ---------- pathfinding grid (same API as the campus World) ----------
   buildGrid() {
@@ -271,7 +298,146 @@ export class Interior {
 }
 
 // ---------- the rooms ----------
+// A restaurant: counter with staff and a menu board, tables you can sit at, other diners eating.
+const diner = id => ({
+  W: 20, D: 16, floor: MENUS[id].floor,
+  make(r) {
+    const m = MENUS[id];
+    r.box(20, 1.4, 0.2, m.wall, 0, -7.85, { y: 2.4, solid: false });
+    r.box(9, 1.05, 1.2, m.counter, -4, -6.3);
+    r.box(9.2, 0.08, 1.4, '#f4f4f4', -4, -6.3, { y: 1.05, solid: false });
+    r.box(0.5, 0.35, 0.4, '#111', -1.2, -6.3, { y: 1.13, solid: false, emissive: '#39d98a', ei: 0.5 });
+    for (let k = 0; k < 4; k++) r.plate(-7.5 + k * 1.1, -6.4, m.items[k % m.items.length].col, 1.13, m.items[k % m.items.length].drink);
+    r.npc(-5, -7.3, { face: 0, suit: m.staff, kind: 'idle' });
+    r.npc(-2.4, -7.3, { face: 0, suit: m.staff, kind: 'idle' });
+    const sc = r.screen(7, 2.6, -4, 3.4, -7.72);
+    sc.draw(m.title.toUpperCase(), m.items.map(i => `${i.icon} ${i.name}  £${(i.price / 100).toFixed(2)}`), '#14183a', '#ffcf3d');
+    r.box(1.6, 2.3, 0.8, '#d9dde3', 6.5, -7.2);
+    r.box(1.3, 1.7, 0.05, '#bfe3ff', 6.5, -6.78, { y: 0.4, solid: false, emissive: '#bfe3ff', ei: 0.4 });
+    r.hotspot({ id: 'order', kind: 'order', x: -4, z: -4.7, label: 'Order food', icon: '🍽️' });
+    const other = (r.place.actions || []).filter(a => a !== 'CityMeal');
+    if (other.length) r.hotspot({ id: 'info', x: 3.6, z: -5, label: 'More here', icon: 'ℹ️', actions: other, blurb: r.place.blurb });
+    // tables: some have diners eating, the rest are free for you
+    let k = 0;
+    for (const x of [-6.2, -1.6, 3, 7.4]) for (const z of [-1.4, 3.6]) {
+      k++;
+      if (x > 7 && z < 0) continue;
+      r.box(1.7, 0.78, 1.1, '#6b4528', x, z);
+      for (const side of [-1, 1]) {
+        const cz = z + side * 1.05, face = side < 0 ? 0 : Math.PI;
+        r.box(0.55, 0.45, 0.55, m.wall, x, cz, { solid: false });
+        if ((k + side) % 3 === 0) { r.npc(x, cz, { sit: true, face }); r.plate(x, z + side * 0.28, m.items[(k + 1) % m.items.length].col); }
+        else r.seat({ x, z: cz, face, kind: 'chair', label: `a table at ${m.title}`, from: [x + 1.1, cz], table: [x, z + side * 0.28], diner: id });
+      }
+    }
+  },
+});
+
+// A Central line station: ticket hall, Oyster barriers, platform, and a train that pulls in.
+const tube = {
+  W: 32, D: 26, floor: '#cdc8bd',
+  make(r) {
+    const name = r.place.name.replace(' ⊖', '');
+    r.box(32, 3.8, 0.3, '#efe8d2', 0, -12.85, { solid: false });
+    r.box(32, 0.6, 0.32, '#0019a8', 0, -12.85, { y: 3.2, solid: false });
+    // the track: a dark pit you can't walk into, rails and a yellow edge
+    r.box(32, 0.04, 3.3, '#232328', 0, -11.05, { solid: false, y: 0.005 });
+    for (const dz of [-0.55, 0.55]) r.box(32, 0.12, 0.1, '#9aa0a6', 0, -11.05 + dz, { solid: false, y: 0.02 });
+    r.box(32, 0.04, 0.35, '#ffcf3d', 0, -9.2, { solid: false, y: 0.01 });
+    r.rects.push({ x0: -16, x1: 16, z0: -12.7, z1: -9.35 });
+    const gap = r.screen(4, 0.5, -9, 0.03, -8.7); gap.mesh.rotation.x = -Math.PI / 2; gap.draw('MIND THE GAP', [], '#cdc8bd', '#ffffff');
+    // roundels with the station name
+    for (const x of [-9, 9]) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 300;
+      const g = c.getContext('2d');
+      g.lineWidth = 48; g.strokeStyle = '#dc241f'; g.beginPath(); g.arc(256, 150, 118, 0, 7); g.stroke();
+      g.fillStyle = '#0019a8'; g.fillRect(20, 112, 472, 76);
+      g.fillStyle = '#fff'; g.font = 'bold 46px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name.toUpperCase(), 256, 152, 450);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
+      m.position.set(x, 2.3, -12.68); r.group.add(m);
+    }
+    r.board = r.screen(7, 1.5, 0, 3.0, -12.68);
+    r.board.draw('CENTRAL LINE', ['Check the board for the next train'], '#05060a', '#ffb000');
+    // benches on the platform
+    for (const x of [-12, -4, 4, 12]) {
+      r.box(2.6, 0.45, 0.6, '#5c4430', x, -6.2, { solid: false });
+      r.box(2.6, 0.5, 0.12, '#5c4430', x, -5.95, { y: 0.45, solid: false });
+      r.seat({ x, z: -6.2, face: Math.PI, kind: 'bench', label: 'a platform bench', from: [x, -7.4] });
+    }
+    // the ticket hall: Oyster barriers, ticket machines, posters
+    r.cardGate(2, -3.6, 3.6);
+    r.hotspot({ id: 'tubein', kind: 'tubein', x: 0, z: 3.7, label: 'Tap in (Oyster)', icon: '🟦' });
+    for (const x of [10, 12.4]) { r.box(1.6, 1.9, 0.8, '#2b2f36', x, 9.5); r.box(1.1, 0.7, 0.05, '#5b8cff', x, 9.08, { y: 1.0, solid: false, emissive: '#5b8cff', ei: 0.8 }); }
+    r.hotspot({ id: 'machine', kind: 'machine', x: 11.2, z: 8, label: 'Ticket machine', icon: '🎫' });
+    const other = (r.place.actions || []).filter(a => a !== 'Tube');
+    if (other.length) r.hotspot({ id: 'rail', x: -11, z: 8, label: 'National Rail', icon: '🚆', actions: other, blurb: r.place.blurb });
+    for (const [x, col] of [[-15.7, '#c8102e'], [15.7, '#2747ff']]) r.box(0.1, 1.8, 2.6, col, x, 6, { y: 1, solid: false });
+    for (let k = 0; k < 4; k++) r.npc(-10 + k * 6, -7.6 + (k % 2) * 0.6, { face: Math.PI, kind: 'idle' });
+    r.hotspot({ id: 'board', kind: 'board', x: 0, z: -8.3, label: 'Board the train', icon: '🚇' });
+    // the train
+    r.train = makeTubeTrain();
+    r.train.position.set(-90, 0, -11.05);
+    r.train.visible = false;
+    r.group.add(r.train);
+    r.trainState = { phase: 'away', x: -90, v: 0, t: 0 };
+    r.lights = (dt, now) => { const real = r._last ? Math.min(0.25, (now - r._last) / 1000) : dt; r._last = now; tubeUpdate(r, real); };
+  },
+};
+
+function makeTubeTrain() {
+  const g = new THREE.Group(), cars = 3, L = 8.6;
+  const white = mat('#f2f2f2'), red = mat('#dc241f'), blue = mat('#0019a8'), seatM = mat('#7a1f3a'), floorM = mat('#3a3f4a'), glass = new THREE.MeshLambertMaterial({ color: '#9fc3e6', transparent: true, opacity: 0.35 });
+  g.doors = []; g.seatSpots = []; g.roofs = [];
+  for (let c = 0; c < cars; c++) {
+    const cx = (c - 1) * (L + 0.3);
+    const add = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(cx + x, y, z); o.castShadow = true; g.add(o); return o; };
+    add(L, 0.2, 2.5, floorM, 0, 0.5, 0);
+    add(L, 0.35, 2.6, blue, 0, 0.3, 0);
+    for (const sz of [-1.25, 1.25]) {                               // sides: low panel, windows, top panel
+      add(L, 0.9, 0.08, white, 0, 1.05, sz);
+      add(L, 0.9, 0.06, glass, 0, 1.95, sz);
+      add(L, 0.35, 0.08, white, 0, 2.55, sz);
+    }
+    for (const ex of [-L / 2, L / 2]) add(0.08, 2.4, 2.6, c === 0 && ex < 0 ? red : white, ex, 1.6, 0);
+    const roof = add(L, 0.12, 2.6, white, 0, 2.78, 0); g.roofs.push(roof);
+    for (const sz of [-0.95, 0.95]) add(L - 2.6, 0.45, 0.5, seatM, 0, 0.82, sz);   // long seats each side
+    for (const px of [-2.2, 2.2]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 8), mat('#ffcf3d')); pole.position.set(cx + px, 1.7, 0); g.add(pole); }
+    for (const dx of [-L / 2 + 1.2, L / 2 - 1.2]) {                 // doors on the platform side
+      const l = add(0.75, 1.9, 0.1, red, dx - 0.38, 1.55, 1.3), rr = add(0.75, 1.9, 0.1, red, dx + 0.38, 1.55, 1.3);
+      g.doors.push({ l, r: rr, x: cx + dx });
+    }
+    for (const sx of [-2.6, -1.3, 1.3, 2.6]) g.seatSpots.push([cx + sx, 0.95, sx > 0 ? -0.95 : 0.95, sx > 0 ? Math.PI / 2 * 0 : Math.PI]);
+  }
+  return g;
+}
+
+/** Train timetable inside a station: away -> arriving -> stopped (doors open) -> departing. */
+function tubeUpdate(r, dt) {
+  const s = r.trainState, tr = r.train;
+  s.t += dt;
+  if (s.phase === 'due' && s.t >= s.wait) { s.phase = 'arriving'; s.t = 0; s.x = -70; tr.visible = true; }
+  if (s.phase === 'arriving') {
+    const k = Math.min(1, s.t / 6); s.x = -70 * (1 - (1 - Math.pow(1 - k, 3)));
+    if (k >= 1) { s.phase = 'stopped'; s.t = 0; s.x = 0; }
+  }
+  if (s.phase === 'departing') { s.v = Math.min(18, s.v + dt * 6); s.x += s.v * dt; if (s.x > 80) { s.phase = 'away'; tr.visible = false; } }
+  tr.position.x = s.x;
+  const open = s.phase === 'stopped' && !s.closing ? 1 : 0;
+  s.door = (s.door || 0) + (open - (s.door || 0)) * Math.min(1, dt * 4);
+  for (const d of tr.doors) { d.l.position.x = d.x - 0.38 - s.door * 0.7; d.r.position.x = d.x + 0.38 + s.door * 0.7; }
+  // the board
+  s.bt = (s.bt || 0) - dt;
+  if (s.bt <= 0) {
+    s.bt = 1;
+    const line = s.phase === 'due' ? `${s.dest || 'Central line'}   ${Math.max(1, Math.ceil(s.wait - s.t))}s` : s.phase === 'arriving' ? 'Train approaching' : s.phase === 'stopped' ? 'Board now · doors open' : 'Next train: tap in';
+    r.board.draw('CENTRAL LINE', [line], '#05060a', '#ffb000');
+  }
+}
+
 const BUILD = {
+  jollof: diner('jollof'), chicken: diner('chicken'), wok: diner('wok'), 'ma-grill': diner('ma-grill'), 'ma-cafe': diner('ma-cafe'),
+  station: tube, 'tube-sb': tube, 'tube-wc': tube, 'tube-ma': tube,
   lecture: {
     W: 28, D: 30, floor: '#b9b2a4',
     make(r) {
