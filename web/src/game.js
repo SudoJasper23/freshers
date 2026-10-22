@@ -47,7 +47,7 @@ export class Game {
     this.state = {
       v: 1, name: profile.name, look: profile.look,
       outfit: 'royal', owned: ['royal'], course: profile.course || 'general', country: profile.country || 'uk',
-      school: profile.uni || 'ebu', studentNo: profile.studentNo || null, degree: profile.degree || null,
+      school: profile.uni || 'uwl', studentNo: profile.studentNo || null, degree: profile.degree || null,
       day: 1, hour: 8, money: START_BALANCE,
       stats: { grades: 55, energy: 90, rep: 10, stress: 15 }, heat: 0,
       housing: 0, businesses: [],

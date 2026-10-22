@@ -75,7 +75,7 @@ export class UI {
       <div class="logo">FRESHERS</div>
       <div class="tag">Uni life in London.<br/><em>Free in your browser.</em></div>
       <p class="pitch">Apply to uni, move into a student house, ride the 207, hit Peckham Social on a Friday, work shifts, pass your exams and build a business, with real students playing online.</p>
-      <div class="feats"><span>🎓 Apply to 5 London unis</span><span>🚇 Tube, buses and black cabs</span><span>🪩 Clubs and nights out</span><span>💷 Rent, loans and part-time jobs</span><span>🗳️ Run for SU President</span><span>🧢 DEGESH fits</span></div>
+      <div class="feats"><span>🎓 Pick from 12 London unis</span><span>🚇 Tube, buses and black cabs</span><span>🪩 Clubs and nights out</span><span>💷 Rent, loans and part-time jobs</span><span>🗳️ Run for SU President</span><span>🧢 DEGESH fits</span></div>
       <div class="proof" id="lProof"><i class="dot"></i> Students are enrolling now</div>
       <div class="lfoot">A DEGESH game · <a href="${DEGESH_URL}" target="_blank" rel="noopener">degeshfashions.com</a> · <button id="lShare">📣 Share Freshers</button> · ${VERSION}</div>`;
     w.prepend(hero);
@@ -969,7 +969,7 @@ export class UI {
       <button class="primary" id="tapCard">🟦 Touch in</button>
       <button class="ghost" id="xClose">Not now</button>` : `
       <div class="idcard" id="idcard" ${info.uniColour ? `style="background:linear-gradient(135deg, ${info.uniColour}, ${info.uniColour2})"` : ''}>
-        <div class="top"><b>${esc((info.uniName || 'Freshers University').toUpperCase())}</b><span>STUDENT</span></div>
+        <div class="top"><b>FRESHERS · ${esc(info.uniShort || 'UNI')}</b><span>GAME CARD</span></div>
         <div class="mid"><div class="photo" style="background:${info.look.skin}"><i style="background:${info.look.hair}"></i></div>
           <div class="who"><b>${esc(info.name)}</b>${info.courseName ? `<small>${esc(info.courseName)}</small>` : ''}<small>Student no. ${info.studentNo || num}</small><small>Valid until 07/2029</small></div></div>
         <div class="nfc">))))</div>

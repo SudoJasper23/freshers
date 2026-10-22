@@ -48,6 +48,13 @@ Without it the game runs single-player and shows "Offline".
 - Game: Menu → Freshers Store; items are claimed on load and every 15s for 10 min after opening checkout.
 - `ads.html` + `src/adsmanager.js`: brands sign in, design the ad, pick a package, pay; admin approves in the Ads tab.
 
+## v3.9 real London universities
+- `src/admissions.js`: 12 real London universities (UWL, Brunel, Westminster, QMUL, KCL, UCL, LSE, Imperial, Greenwich, Kingston, Middlesex, Goldsmiths) with rough entry points for gameplay. Old saves map onto them. Offer letters and cards are clearly labelled as in-game ("not a real offer", "not a real ID", "not affiliated").
+
+## v3.8 3D map + phone apps
+- `src/map3d.js`: the map is now the live 3D city from above with a tappable label on every place and landmark (Lagos Life style). Area picker (campus, Shepherd's Bush, White City, Marble Arch, Hyde Park, whole map), Names toggle, Me, zoom, drag to pan, tap a building or the ground. Tap a place: Go / GPS / Cab / Nearest Tube. The old flat map is the "2D map" button.
+- Phone: new 📢 Ads Manager app (your real-brand campaigns, status, Pay for unpaid ones, prices, New campaign) and 🛍️ Store app.
+
 ## Code map
 | File | What it does |
 |---|---|

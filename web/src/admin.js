@@ -174,7 +174,8 @@ $('aSave').onclick = async () => {
 init();
 
 // ---------- players: what people applied for ----------
-const UNI_NAMES = { ebu: 'Ealing Broadway University', royalhyde: 'Royal Hyde University', thameside: 'Thameside University London', shoreditch: 'Shoreditch Institute of Technology', westway: 'University of the Westway' };
+import { UNIS, uniById } from './admissions.js';
+const UNI_NAMES = new Proxy({}, { get: (_, id) => uniById(id).name });
 let playerRows = [];
 async function loadPlayers() {
   const { data, error } = await c.from('player_info').select('*').order('updated_at', { ascending: false }).limit(5000);
