@@ -40,7 +40,10 @@ Deno.serve(async req => {
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   const { data: product } = await db.from('store_products').select('*').eq('id', productId).maybeSingle();
-  const paid = Number(s.amount_total || 0), currency = String(s.currency || '').toLowerCase();
+  // Adaptive Pricing: a customer abroad may pay in their own currency. Stripe then reports the original
+  // (GBP) amount under currency_conversion, so check that instead of the converted figure.
+  const cc = s.currency_conversion;
+  const paid = Number(cc?.amount_total ?? s.amount_total ?? 0), currency = String(cc?.source_currency ?? s.currency ?? '').toLowerCase();
   const status = !product || product.kind !== kind ? 'unknown_product' : currency !== 'gbp' || paid < product.price_pence ? 'underpaid' : 'paid';
 
   let userId: string | null = null;
