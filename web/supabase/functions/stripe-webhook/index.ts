@@ -24,10 +24,14 @@ async function verify(body: string, header: string | null, secret: string) {
 
 Deno.serve(async req => {
   if (req.method !== 'POST') return new Response('ok');
-  const secret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
-  if (!secret) return new Response('webhook secret not set', { status: 500 });
+  // Test (sandbox) and live mode each have their own endpoint secret; accept either.
+  const secrets = [Deno.env.get('STRIPE_WEBHOOK_SECRET'), Deno.env.get('STRIPE_WEBHOOK_SECRET_LIVE')].filter(Boolean) as string[];
+  if (!secrets.length) return new Response('webhook secret not set', { status: 500 });
   const body = await req.text();
-  if (!(await verify(body, req.headers.get('stripe-signature'), secret))) return new Response('bad signature', { status: 400 });
+  const sig = req.headers.get('stripe-signature');
+  let ok = false;
+  for (const sec of secrets) if (await verify(body, sig, sec)) { ok = true; break; }
+  if (!ok) return new Response('bad signature', { status: 400 });
 
   const event = JSON.parse(body);
   if (event.type !== 'checkout.session.completed' && event.type !== 'checkout.session.async_payment_succeeded') return new Response('ignored');
