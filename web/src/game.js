@@ -294,8 +294,8 @@ export class Game {
         this.message('uni', 'Uni Portal', `${a.title} was not submitted. Mark recorded: 0%.`);
       }
     }
-    if (d === 15) this.message('uni', 'Uni Portal', 'Exam timetable is out: Statistics Mon 10:00, Academic Writing Tue 10:00, Intro to Uni Life Wed 14:00, all in the Sports Hall in week 4. Revision is open in the Library.');
-    if (d === 21) this.message('uni', 'Uni Portal', 'Exams start tomorrow. Good luck! Sports Hall, bring your student card.');
+    if (d === 15) this.message('uni', 'Uni Portal', 'Exam timetable is out: Statistics Mon 10:00, Academic Writing Tue 10:00, Intro to Uni Life Wed 14:00, all in the Sports Centre in week 4. Revision is open in the Library.');
+    if (d === 21) this.message('uni', 'Uni Portal', 'Exams start tomorrow. Good luck! Sports Centre, bring your student card.');
   }
 
   submit(id) {
@@ -798,7 +798,7 @@ export class Game {
       const left = EXAMS.filter(e => !this.s.uni.assign[this.examKey(e)] && (e.wd > this.weekdayIndex || (e.wd === this.weekdayIndex && this.s.hour < e.start + e.hours)));
       if (!left.length) return 'Exams done for this term';
       const e = left[0];
-      return `EXAM ${WEEKDAYS[e.wd - 1].slice(0, 3)} ${e.start}:00 ${e.module} (Sports Hall)`;
+      return `EXAM ${WEEKDAYS[e.wd - 1].slice(0, 3)} ${e.start}:00 ${e.module} (Sports Centre)`;
     }
     for (let off = 0; off < 8; off++) {
       const wd = ((this.weekdayIndex - 1 + off) % 7) + 1;
@@ -1064,7 +1064,7 @@ export class Game {
   eventNewDay() {
     for (const e of EVENTS) {
       if (e.term !== this.termOfYear) continue;
-      if (e.days[0] === this.dayInTerm + 1) this.message('su', "Students' Union", `${e.icon} Tomorrow: ${e.name}, ${e.open[0]}:00 at the ${({ su: "Students' Union", sports: 'Sports Hall', services: 'Student Services' })[e.place]}.${e.cost ? ` Tickets ${fmt(e.cost)}.` : ' Free!'}`);
+      if (e.days[0] === this.dayInTerm + 1) this.message('su', "Students' Union", `${e.icon} Tomorrow: ${e.name}, ${e.open[0]}:00 at the ${({ su: "Students' Union", sports: 'Sports Centre', services: 'Student Services' })[e.place]}.${e.cost ? ` Tickets ${fmt(e.cost)}.` : ' Free!'}`);
       if (e.days[0] === this.dayInTerm) this.message('su', "Students' Union", `${e.icon} ${e.name} is TODAY from ${e.open[0]}:00. ${OUTFITS.find(o => o.event === e.id) ? 'Limited DEGESH drop in store this week!' : ''}`);
     }
   }

@@ -375,7 +375,7 @@ export class Phone {
       }
       html += `<div class="ph-row static"><span class="av">📝</span><span class="tx"><b>${esc(a.title)}</b><small>${esc(a.module)} · ${status}</small></span>${btn}</div>`;
     }
-    html += '<div class="ph-h">Exams · week 4, Sports Hall</div>';
+    html += '<div class="ph-h">Exams · week 4, Sports Centre</div>';
     for (const e of EXAMS) {
       const r = s.uni.assign[g.examKey(e)];
       const status = r ? (r.mark === 0 ? '<span class="neg">Missed · 0%</span>' : r.mark == null ? 'In progress' : `<span class="pos">${r.mark}% (${classify(r.mark)})</span>`) : `${DAYS[e.wd - 1]} ${e.start}:00 · revision so far: ${s.uni.revision}`;
@@ -385,7 +385,7 @@ export class Phone {
     const regs = Object.values(s.uni.register || {}).slice(-6).reverse();
     html += regs.length ? regs.map(r => `<div class="ph-line"><span>Day ${r.day} · ${esc(r.module)}</span><b class="${r.late ? 'neg' : 'pos'}">${esc(r.time)}${r.late ? ' late' : ' ✓'}</b></div>`).join('') : '<p class="ph-note">Tap your card on the green reader in the lecture theatre to register.</p>';
     html += '<div class="ph-h">Card log (tap in / out)</div>';
-    html += (s.uni.log || []).slice(0, 6).map(v => `<div class="ph-line"><span>Day ${v.day} · ${esc(v.where)}</span><b>${esc(v.in)} → ${esc(v.out || 'on site')}</b></div>`).join('') || '<p class="ph-note">No taps yet. Tap in at the Lecture Block or Library gates.</p>';
+    html += (s.uni.log || []).slice(0, 6).map(v => `<div class="ph-line"><span>Day ${v.day} · ${esc(v.where)}</span><b>${esc(v.in)} → ${esc(v.out || 'on site')}</b></div>`).join('') || '<p class="ph-note">No taps yet. Tap in at the Weston Hall or Library gates.</p>';
     if (s.loans?.length) {
       html += '<div class="ph-h">Library loans</div>';
       html += s.loans.map(l => { const b = BOOKS.find(x => x.id === l.id); const left = l.due - s.day; return `<div class="ph-line"><span>${esc(b?.title || l.id)}</span><b class="${left < 0 ? 'neg' : ''}">${left < 0 ? `${-left}d overdue` : `due day ${l.due}`}</b></div>`; }).join('');
@@ -404,10 +404,10 @@ export class Phone {
     for (let wd = 1; wd <= 7; wd++) {
       const today = wd === g.weekdayIndex;
       const items = g.examWeek
-        ? EXAMS.filter(e => e.wd === wd).map(e => `<span class="slot exam">${e.start}:00 EXAM: ${esc(e.module)} · Sports Hall</span>`)
+        ? EXAMS.filter(e => e.wd === wd).map(e => `<span class="slot exam">${e.start}:00 EXAM: ${esc(e.module)} · Sports Centre</span>`)
         : LECTURES.filter(l => l.day === wd).map(l => {
           const done = g.s.attended[`${g.s.day - g.weekdayIndex + wd}:${l.start}`];
-          return `<span class="slot">${String(l.start).padStart(2, '0')}:00–${l.start + l.hours}:00 ${esc(l.module)} · Lecture Block${done ? ' ✓' : ''}</span>`;
+          return `<span class="slot">${String(l.start).padStart(2, '0')}:00–${l.start + l.hours}:00 ${esc(l.module)} · Weston Hall${done ? ' ✓' : ''}</span>`;
         });
       html += `<div class="ph-day ${today ? 'today' : ''}"><b>${DAYS[wd - 1]}</b><div>${items.join('') || '<span class="slot free">Free</span>'}</div></div>`;
     }
@@ -435,7 +435,7 @@ export class Phone {
       const hours = a.open ? `${a.open[0]}:00–${a.open[1] === 24 ? '00' : a.open[1]}:00` : '';
       html += `<button class="ph-row" data-act="go:${place?.id}"><span class="av">💼</span><span class="tx"><b>${esc(a.name)}</b><small>${esc(place?.name || '')} · ${hours}${why ? ' · ' + esc(why) : ''}</small></span><span class="ph-pill gold">+${fmt(a.money.amount)}</span></button>`;
     }
-    html += `<div class="ph-h">Passive income</div><button class="ph-row" data-act="go:hub"><span class="av">🏢</span><span class="tx"><b>Your businesses</b><small>${g.s.businesses.length} owned · buy more at the Hustle Hub</small></span><span class="ph-pill gold">+${fmt(g.dailyIncome)}/day</span></button>`;
+    html += `<div class="ph-h">Passive income</div><button class="ph-row" data-act="go:hub"><span class="av">🏢</span><span class="tx"><b>Your businesses</b><small>${g.s.businesses.length} owned · buy more at the Westmont Enterprise Hub</small></span><span class="ph-pill gold">+${fmt(g.dailyIncome)}/day</span></button>`;
     return { title: 'Jobs', sub: 'Tap a job to walk there', html };
   }
 

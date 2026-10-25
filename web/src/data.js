@@ -1,7 +1,7 @@
 // All game content in one place: places, activities, missions, outfits, businesses.
 // Designers edit this file; systems read it. Money is always in pence.
 
-export const VERSION = 'v4.2 web playtest';
+export const VERSION = 'v4.3 web playtest';
 
 // ---------- look ----------
 export const SKIN_TONES = ['#4d3020', '#734a30', '#946645', '#b8855c', '#ddb08f', '#f2cdb0'];
@@ -383,18 +383,18 @@ export const ACTIVITIES = {
 // x, z = centre; w, d = footprint; h = height. door = where you stand to use it.
 export const PLACES = [
   { id: 'halls', terrace: true, name: 'Student House', x: -28, z: -24, w: 20, d: 12, h: 9, colour: '#a35a44', roof: '#5b3a33', door: [-28, -15], actions: ['Sleep', 'HostParty', 'Housing'], blurb: 'Home. Sleep, host parties, sort your accommodation.' },
-  { id: 'lecture', inside: true, name: 'Lecture Block', x: 28, z: -24, w: 26, d: 14, h: 13, colour: '#b8bcc2', roof: '#6d737a', door: [28, -14.5], actions: ['Lecture'], blurb: 'Your lectures. Check the timetable on your phone.' },
-  { id: 'su', name: "Students' Union", x: -28, z: 24, w: 18, d: 14, h: 7, colour: '#6e4ba6', roof: '#3e2a63', door: [-28, 15.5], actions: ['Elections', 'SUHangout', 'JoinSociety', 'JoinIntlSoc'], blurb: 'The SU bar and the societies stall.' },
-  { id: 'gym', name: 'Uni Gym', x: -8, z: 26, w: 10, d: 8, h: 6, colour: '#3f8a99', roof: '#25525c', door: [-8, 20.5], actions: ['Gym'], blurb: 'The cheapest way to de-stress.' },
+  { id: 'lecture', inside: true, uwl: 'main', name: "St Mary's Road Building", x: 28, z: -24, w: 26, d: 14, h: 13, colour: '#b8bcc2', roof: '#6d737a', door: [28, -14.5], actions: ['Lecture'], blurb: 'The main UWL building: Heartspace atrium, Weston Hall lecture theatre and the teaching zones. Check your timetable on your phone.' },
+  { id: 'su', uwl: 'su', name: "UWL Students' Union", x: -28, z: 24, w: 18, d: 14, h: 7, colour: '#6e4ba6', roof: '#3e2a63', door: [-28, 15.5], actions: ['Elections', 'SUHangout', 'JoinSociety', 'JoinIntlSoc'], blurb: "Freddie's, the SU bar, and the societies stall." },
+  { id: 'gym', uwl: 'gym', name: 'UWL Gym', x: -8, z: 26, w: 10, d: 8, h: 6, colour: '#3f8a99', roof: '#25525c', door: [-8, 20.5], actions: ['Gym'], blurb: 'The cheapest way to de-stress.' },
   { id: 'bakery', name: 'Bakery', x: 13, z: 25, w: 8, d: 8, h: 5, colour: '#e0c08f', roof: '#9a5b34', door: [13, 19.5], actions: ['BakeryShift'], blurb: 'Hiring. £50 a shift.' },
   { id: 'shop', name: 'Corner Shop', x: 24, z: 25, w: 8, d: 8, h: 5, colour: '#d9d2bf', roof: '#2f6b46', door: [24, 19.5], actions: ['MealDeal', 'Groceries', 'PartySupplies', 'BuySIM'], blurb: 'Meal deals, groceries and party supplies.' },
   { id: 'degesh', name: 'DEGESH Pop-up', x: 35, z: 25, w: 9, d: 8, h: 5, colour: '#1a38d9', roof: '#0e1a66', door: [35, 19.5], actions: ['DegeshShop', 'DegeshShift', 'TrainerFlip'], blurb: 'Fresh fits, shifts and the resale table.' },
-  { id: 'hub', name: 'Hustle Hub', x: 47, z: 25, w: 9, d: 8, h: 6, colour: '#f2b630', roof: '#7a5410', door: [47, 19.5], actions: ['Businesses'], blurb: 'Buy businesses and property that pay you every day.' },
-  { id: 'library', name: 'Library', x: -9.5, z: -26, w: 9, d: 8, h: 9, colour: '#8a5a3b', roof: '#4a2e1f', door: [-9.5, -21.5], actions: ['LibraryStudy', 'Coursework', 'Revise', 'LibraryJob'], blurb: 'Study, coursework, revision. Quiet please.' },
-  { id: 'canteen', name: 'Canteen', x: -28, z: -46, w: 16, d: 10, h: 6, colour: '#d07a3a', roof: '#7a3d17', door: [-28, -40.5], pathZ: -37, actions: ['CanteenBreakfast', 'CanteenLunch', 'CanteenDinner', 'CanteenShift'], blurb: 'Cheap hot food three times a day. Hiring too.' },
-  { id: 'services', name: 'Student Services', x: -6, z: -46, w: 12, d: 9, h: 8, colour: '#3d7bd9', roof: '#1f4380', door: [-6, -41], pathZ: -37, actions: ['Wellbeing', 'Careers', 'Hardship', 'NewCard', 'IntlOffice', 'RegisterGP'], blurb: 'Wellbeing, careers, and money help.' },
-  { id: 'sports', name: 'Sports Hall', x: 26, z: -47, w: 22, d: 12, h: 9, colour: '#4f5a66', roof: '#2a3038', door: [26, -40.5], pathZ: -37, actions: ['Football', 'TeamTraining', 'SitExam'], blurb: 'Five-a-side, team training, and the exam hall in week 4.' },
-  { id: 'bus', name: 'Bus Stop', x: 52, z: -7.5, w: 6, d: 2.4, h: 4.4, colour: '#2b2f36', roof: '#c8102e', door: [52, -4.6], actions: ['Town'], blurb: 'Buses into town: jobs, clubs, cinema and the market.' },
+  { id: 'hub', uwl: 'hub', name: 'Westmont Enterprise Hub', x: 47, z: 25, w: 9, d: 8, h: 6, colour: '#f2b630', roof: '#7a5410', door: [47, 19.5], actions: ['Businesses'], blurb: 'Buy businesses and property that pay you every day.' },
+  { id: 'library', uwl: 'library', name: 'Paul Hamlyn Library', x: -9.5, z: -26, w: 9, d: 8, h: 9, colour: '#8a5a3b', roof: '#4a2e1f', door: [-9.5, -21.5], actions: ['LibraryStudy', 'Coursework', 'Revise', 'LibraryJob'], blurb: 'Study, coursework, revision. Quiet please.' },
+  { id: 'canteen', uwl: 'pillars', name: 'Pillars Restaurant', x: -28, z: -46, w: 16, d: 10, h: 6, colour: '#d07a3a', roof: '#7a3d17', door: [-28, -40.5], pathZ: -37, actions: ['CanteenBreakfast', 'CanteenLunch', 'CanteenDinner', 'CanteenShift'], blurb: 'The campus restaurant. Cheap hot food three times a day. Hiring too.' },
+  { id: 'services', uwl: 'services', name: 'William Brake Student Services Centre', x: -6, z: -46, w: 12, d: 9, h: 8, colour: '#3d7bd9', roof: '#1f4380', door: [-6, -41], pathZ: -37, actions: ['Wellbeing', 'Careers', 'Hardship', 'NewCard', 'IntlOffice', 'RegisterGP'], blurb: 'Wellbeing, careers, and money help.' },
+  { id: 'sports', uwl: 'sports', name: 'UWL Sports Centre', x: 26, z: -47, w: 22, d: 12, h: 9, colour: '#4f5a66', roof: '#2a3038', door: [26, -40.5], pathZ: -37, actions: ['Football', 'TeamTraining', 'SitExam'], blurb: 'Five-a-side, team training, and the exam hall in week 4.' },
+  { id: 'bus', name: "St Mary's Road Bus Stop", x: 52, z: -7.5, w: 6, d: 2.4, h: 4.4, colour: '#2b2f36', roof: '#c8102e', door: [52, -4.6], actions: ['Town'], blurb: 'Buses into town: jobs, clubs, cinema and the market.' },
   { id: 'station', name: 'Ealing Broadway', x: -50, z: -7.5, w: 10, d: 2.6, h: 4.4, colour: '#4a4f5a', roof: '#c8102e', door: [-50, -4.6], actions: ['Tube', 'Train'], blurb: 'Tube (Central line) and trains: home, Brighton, the City.' },
   // ---- the city (east of campus) ----
   { id: 'club-afro', club: 'afro', noWalk: true, name: 'Peckham Social', x: 76, z: 11, w: 7, d: 7, h: 6, colour: '#1b7a3a', roof: '#ffcf3d', door: [76, 6.9], actions: [], blurb: 'Afrobeats and Amapiano all night. Opens 20:00.' },
@@ -457,7 +457,7 @@ export const MISSIONS = [
     title: "Freshers' Week", intro: 'Survive day one: get to class, get fed, get paid, make friends.',
     reward: { money: 5000, rep: 10 }, done: "Freshers' Week survived. Welcome to uni.",
     steps: [
-      step('Attend your first lecture (Lecture Block, Mon 09:00)', 'Lecture'),
+      step('Attend your first lecture (Weston Hall, Mon 09:00)', 'Lecture'),
       step('Grab a meal deal at the Corner Shop', 'MealDeal'),
       step('Work a shift at the Bakery', 'BakeryShift'),
       step('Meet people at the SU bar (after 12:00)', 'SUHangout'),
@@ -517,7 +517,7 @@ export const MISSIONS = [
     steps: [
       step('Work bakery shifts', 'BakeryShift', 2),
       step('Flip trainers at the DEGESH Pop-up', 'TrainerFlip'),
-      step('Buy your first business at the Hustle Hub', 'BuyBusiness'),
+      step('Buy your first business at the Westmont Enterprise Hub', 'BuyBusiness'),
     ],
   },
   {
@@ -535,7 +535,7 @@ export const MISSIONS = [
     steps: [
       step('Write the essay in the library', 'LibraryStudy', 3),
       step('Get feedback at Academic Writing (Tue 11:00)', 'Lecture:Academic Writing'),
-      step('Burn off the stress at the Uni Gym', 'Gym'),
+      step('Burn off the stress at the UWL Gym', 'Gym'),
     ],
   },
   {
@@ -569,7 +569,7 @@ export const MISSIONS = [
     title: 'Team Player', intro: 'The uni five-a-side team is short of players, and careers keeps emailing you.',
     reward: { rep: 8 }, done: 'Team sheet and CV both sorted.',
     steps: [
-      step('Play five-a-side at the Sports Hall (16:00-22:00)', 'Football'),
+      step('Play five-a-side at the Sports Centre (16:00-22:00)', 'Football'),
       step('Do the CV workshop at Student Services (10:00-16:00)', 'Careers'),
     ],
   },
@@ -590,11 +590,11 @@ export const MISSIONS = [
     ],
   },
   {
-    title: 'Exam Season', intro: 'Exams are in week 4 of every term, in the Sports Hall. Revise or regret it.',
+    title: 'Exam Season', intro: 'Exams are in week 4 of every term, in the Sports Centre. Revise or regret it.',
     reward: { money: 5000, grades: 6 }, done: 'Exams done. Now you wait for results.',
     steps: [
       step('Revise in the Library (from week 3)', 'Revise', 2),
-      step('Sit an exam at the Sports Hall (week 4)', 'SitExam'),
+      step('Sit an exam at the Sports Centre (week 4)', 'SitExam'),
     ],
   },
   {
@@ -602,7 +602,7 @@ export const MISSIONS = [
     reward: { rep: 6 }, done: 'Zooming between lectures now.',
     steps: [
       step('Buy a bike or scooter (bus to town, Bike shop)', 'BuyVehicle'),
-      step('Go to the tutor office hours (Lecture Block, Tue/Thu 13-16)', 'Tutor'),
+      step('Go to the tutor office hours (Weston Hall, Tue/Thu 13-16)', 'Tutor'),
     ],
   },
   {
@@ -724,7 +724,7 @@ export const TIPS = [
   'The bakery pays £50 a shift. Bit tiring though.', 'Miss a lecture and your Grades drop. Check the timetable.',
   'Rent leaves every Monday. Keep some money back.', 'Security watching you? Lie low or sleep it off.',
   "The gym's the cheapest way to de-stress.", 'Trainer flips pay well... unless they are fakes.',
-  'Running on empty? A meal deal sorts your Energy.', 'Businesses at the Hustle Hub pay you every morning.',
+  'Running on empty? A meal deal sorts your Energy.', 'Businesses at the Westmont Enterprise Hub pay you every morning.',
   'The SU costs a bit, but that is where you build Rep.', 'Your own studio flat means proper sleep.',
 ];
 

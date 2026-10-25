@@ -722,10 +722,10 @@ export class UI {
     const rows = BUSINESSES.map(b => {
       if (g.s.businesses.includes(b.id)) return opt(b.name, `${b.blurb} · yours`, `+${fmt(b.perDay)}/day`, true, b.id);
       const lock = g.s.stats.rep < b.needRep ? `Needs Rep ${b.needRep}` : '';
-      if (!atHub) return opt(b.name, lock || `${b.blurb} · buy it at the Hustle Hub`, `${fmt(b.price)} · +${fmt(b.perDay)}/day`, true, b.id);
+      if (!atHub) return opt(b.name, lock || `${b.blurb} · buy it at the Westmont Enterprise Hub`, `${fmt(b.price)} · +${fmt(b.perDay)}/day`, true, b.id);
       return opt(b.name, lock || b.blurb, `${fmt(b.price)} · +${fmt(b.perDay)}/day`, !!lock || !g.canAfford(b.price), b.id);
     });
-    const w = this.open(`<h2>${atHub ? 'Hustle Hub' : 'Your businesses'}</h2><p class="sub">Businesses pay you every morning. You earn <b>${fmt(g.dailyIncome)}</b> a day right now.</p>${rows.join('')}<button class="ghost" id="xClose">Close</button>`);
+    const w = this.open(`<h2>${atHub ? 'Westmont Enterprise Hub' : 'Your businesses'}</h2><p class="sub">Businesses pay you every morning. You earn <b>${fmt(g.dailyIncome)}</b> a day right now.</p>${rows.join('')}<button class="ghost" id="xClose">Close</button>`);
     w.querySelector('#xClose').onclick = () => this.close();
     this.bind(w, '.opt', id => { g.buyBusiness(id); this.showBusinesses(atHub); });
   }
@@ -744,7 +744,7 @@ export class UI {
       return opt(m.title, i === g.s.mission.i && g.missionStep ? g.missionStep.text : m.intro, state, i !== g.s.mission.i, i);
     });
     const tt = LECTURES.map(l => `${['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'][l.day]} ${l.start}:00 ${l.module}`).join(' · ');
-    const w = this.open(`<h2>Missions</h2><p class="sub">Timetable (Lecture Block): ${tt}. Miss one and Grades drop.</p>${rows.join('')}<button class="ghost" id="xClose">Close</button>`);
+    const w = this.open(`<h2>Missions</h2><p class="sub">Timetable (Weston Hall): ${tt}. Miss one and Grades drop.</p>${rows.join('')}<button class="ghost" id="xClose">Close</button>`);
     w.querySelector('#xClose').onclick = () => this.close();
     this.bind(w, '.opt', () => { this.close(); this.missionAction(); });
   }
@@ -760,6 +760,8 @@ export class UI {
       ${opt('Replay the tutorial', 'Walk through the basics again', '🧭', false, 'tutorial')}
       ${opt(this.hooks.cloud?.email ? 'Account & cloud save' : 'Cloud save: sign in', this.hooks.cloud?.email ? `Signed in as ${this.hooks.cloud.email}` : 'Keep your progress on every device', '☁️', false, 'account')}
       ${opt('Freshers Store', 'Supporter Pack, in-game cash and exclusive DEGESH fits', '🛍️', false, 'store')}
+      ${opt('Uni League', 'Which London uni is winning? Your score counts for yours', '🏆', false, 'league')}
+      ${opt('Share your student card', 'Post your card on TikTok, Instagram or LinkedIn', '🪪', false, 'sharecard')}
       ${opt('Advertise in Freshers', 'Put your brand on every billboard in the game', '📢', false, 'advertise')}
       ${opt('Save now', 'Also saves every time you sleep', '', false, 'save')}
       ${opt('Main menu', 'New game, change look', '', false, 'title')}
@@ -771,6 +773,8 @@ export class UI {
       if (id === 'gfx') { this.game.save(true); this.hooks.setGfx(this.hooks.gfx() === 'low' ? 'high' : 'low'); }
       if (id === 'tutorial') { this.close(); this.hooks.startTutorial(); }
       if (id === 'store') this.showStore();
+      if (id === 'league') this.showLeague();
+      if (id === 'sharecard') this.showShareCard();
       if (id === 'advertise') window.open('./ads.html', '_blank', 'noopener');
       if (id === 'account') this.showAccount(() => { if (this.game.state) this.game.save(true); location.reload(); });
       if (id === 'save') { this.game.save(); this.close(); }
@@ -1013,6 +1017,92 @@ export class UI {
       <button class="ghost" id="xClose">Not now</button>`);
     w.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { this.close(); onPick(b.dataset.id); });
     w.querySelector('#xClose').onclick = () => this.close();
+  }
+
+  /** A shareable picture of your in-game student card (for TikTok, Instagram, LinkedIn). */
+  async shareCardImage() {
+    const info = this.hooks.cardInfo(), W = 1080, H = 1350;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0d1024'); bg.addColorStop(1, '#231942');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.06})`; g.fillRect(Math.random() * W, Math.random() * H * 0.5, 2 + Math.random() * 60, 2 + Math.random() * 60); }
+    g.textAlign = 'center'; g.fillStyle = '#ffffff';
+    g.font = '900 120px "Archivo Black", Arial Black, Arial, sans-serif'; g.fillText('FRESHERS', W / 2, 190);
+    g.font = '700 44px Inter, Arial, sans-serif'; g.fillStyle = '#ffcf3d'; g.fillText(`I'm a fresher at ${info.uniName || 'uni'} 🎓`, W / 2, 270, W - 120);
+    // the card
+    const cx = 110, cy = 360, cw = W - 220, ch = 520, r = 36;
+    g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 60; g.shadowOffsetY = 24;
+    const cg = g.createLinearGradient(cx, cy, cx + cw, cy + ch); cg.addColorStop(0, info.uniColour || '#1f4fd1'); cg.addColorStop(1, info.uniColour2 || '#0b1a6b');
+    g.fillStyle = cg; g.beginPath(); g.roundRect(cx, cy, cw, ch, r); g.fill(); g.restore();
+    g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '800 40px Inter, Arial, sans-serif'; g.fillText(`FRESHERS · ${info.uniShort || 'UNI'}`, cx + 50, cy + 80);
+    g.fillStyle = '#ffcf3d'; g.beginPath(); g.roundRect(cx + cw - 300, cy + 40, 250, 56, 14); g.fill();
+    g.fillStyle = '#1a1300'; g.font = '800 30px Inter, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('GAME CARD', cx + cw - 175, cy + 79);
+    // photo: a 3D render of your character
+    const px = cx + 50, py = cy + 140, ps = 270;
+    g.fillStyle = '#e9ecf5'; g.beginPath(); g.roundRect(px, py, ps * 0.85, ps, 22); g.fill();
+    try {
+      const url = this.hooks.studio?.thumb({ look: this.hooks.lookWith?.({}) || info.look, frame: 'head' }, 300, 350);
+      if (url) { const im = new Image(); im.src = url; await im.decode(); g.save(); g.beginPath(); g.roundRect(px, py, ps * 0.85, ps, 22); g.clip(); g.drawImage(im, px, py, ps * 0.85, ps); g.restore(); }
+    } catch { g.fillStyle = info.look?.skin || '#8d5a3b'; g.beginPath(); g.arc(px + ps * 0.42, py + ps * 0.5, 80, 0, 7); g.fill(); }
+    g.textAlign = 'left'; g.fillStyle = '#fff';
+    g.font = '800 64px Inter, Arial, sans-serif'; g.fillText(info.name || 'Student', px + ps * 0.85 + 40, py + 80, cw - ps - 120);
+    g.font = '500 34px Inter, Arial, sans-serif'; g.globalAlpha = 0.9;
+    [info.courseName, `Student no. ${info.studentNo || '26000000'}`, 'Valid until 07/2029'].forEach((t, i) => g.fillText(t || '', px + ps * 0.85 + 40, py + 150 + i * 52, cw - ps - 120));
+    g.globalAlpha = 0.6; g.font = '700 40px Inter, Arial, sans-serif'; g.fillText('))))', cx + cw - 140, cy + ch - 50); g.globalAlpha = 1;
+    // call to action
+    g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = '800 56px Inter, Arial, sans-serif'; g.fillText('Uni life in London.', W / 2, 1010);
+    g.fillStyle = '#ffcf3d'; g.fillText('Free in your browser.', W / 2, 1080);
+    g.fillStyle = '#ffffff'; g.font = '700 40px Inter, Arial, sans-serif'; g.fillText('▶ freshers-three.vercel.app', W / 2, 1170);
+    g.globalAlpha = 0.55; g.font = '500 24px Inter, Arial, sans-serif';
+    g.fillText('In-game card · not a real ID · Freshers is a game, not affiliated with any university', W / 2, 1290, W - 80); g.globalAlpha = 1;
+    return new Promise(res => c.toBlob(b => res({ blob: b, url: c.toDataURL('image/png') }), 'image/png'));
+  }
+  async showShareCard() {
+    const w = this.open(`<div class="menuhead" style="background:#231942"><b>🪪 Share your student card</b><small>Post it on TikTok, Instagram or LinkedIn and get your mates playing.</small></div><div id="scBox" style="text-align:center"><p class="sub">Making your card…</p></div>
+      <button class="primary" id="scShare" disabled>📤 Share</button><button class="ghost" id="scSave" disabled>⬇️ Save picture</button><button class="ghost" id="xClose">Close</button>`);
+    w.querySelector('#xClose').onclick = () => this.close();
+    const img = await this.shareCardImage(); if (!w.isConnected) return;
+    w.querySelector('#scBox').innerHTML = `<img src="${img.url}" alt="Your Freshers student card" style="width:min(100%,300px);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.4)">`;
+    const file = new File([img.blob], 'freshers-student-card.png', { type: 'image/png' });
+    const text = "I just started uni in Freshers, a free London uni-life game in your browser. Come play 👉 https://freshers-three.vercel.app";
+    const share = w.querySelector('#scShare'), save = w.querySelector('#scSave');
+    share.disabled = save.disabled = false;
+    const download = () => { const a = document.createElement('a'); a.href = img.url; a.download = 'freshers-student-card.png'; document.body.appendChild(a); a.click(); a.remove(); };
+    share.onclick = async () => {
+      try {
+        if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text, title: 'Freshers' });
+        else if (navigator.share) await navigator.share({ text, title: 'Freshers', url: 'https://freshers-three.vercel.app' });
+        else { download(); await navigator.clipboard?.writeText(text); this.toast('Picture saved and caption copied. Paste it in your post!', 'good'); }
+        this.hooks.onShare?.();
+      } catch { /* cancelled */ }
+    };
+    save.onclick = () => { download(); this.hooks.onShare?.(); };
+  }
+
+  /** Daily login reward + this week's event. */
+  showDaily(r, week, pay) {
+    const boxes = pay.map((p, i) => `<div class="dbox ${i < r.streak ? 'on' : ''} ${i === r.streak - 1 ? 'now' : ''}"><small>Day ${i + 1}</small><b>${fmt(p)}</b>${i === 6 ? '<i>+5 Rep</i>' : ''}</div>`).join('');
+    const w = this.open(`<div class="menuhead" style="background:linear-gradient(135deg,#ff8a00,#e5484d)"><b>🔥 ${r.streak}-day streak</b><small>Come back every day for a bigger reward. Miss a day and it resets.</small></div>
+      <div class="dgrid">${boxes}</div>
+      <div class="opt" style="margin-top:10px"><span style="font-size:26px">${week.icon}</span><div style="flex:1"><b>This week: ${esc(week.name)}</b><small style="display:block">${esc(week.blurb)}</small></div></div>
+      <button class="primary" id="dClaim">Collect ${fmt(r.pay)}${r.rep ? ' + 5 Rep' : ''}</button>
+      <button class="ghost" id="dLeague">🏆 Uni League</button>`, { dismiss: false });
+    w.querySelector('#dClaim').onclick = () => { this.close(); this.hooks.claimDaily?.(r); };
+    w.querySelector('#dLeague').onclick = () => { this.hooks.claimDaily?.(r); this.showLeague(); };
+  }
+
+  /** Uni League: which London uni's players are doing best. */
+  async showLeague() {
+    const w = this.open(`<div class="menuhead" style="background:#231942"><b>🏆 Uni League</b><small>Every player scores for the uni they picked. Rep, Grades, missions and days all count.</small></div><div id="lgBody" class="foodlist"><p class="sub">Loading the table…</p></div><button class="ghost" id="xClose">Close</button>`);
+    w.querySelector('#xClose').onclick = () => this.close();
+    const mine = this.hooks.myUni?.() || {}, data = await this.hooks.league?.();
+    const body = w.querySelector('#lgBody'); if (!body) return;
+    if (!data) { body.innerHTML = '<p class="sub">Sign in (online) to see the Uni League.</p>'; return; }
+    const uniName = id => this.hooks.uniName?.(id) || id;
+    const rows = data.table.length ? data.table.map((r, i) => `<div class="opt ${r.uni === mine.id ? 'win' : ''}"><b style="width:26px">${['🥇', '🥈', '🥉'][i] || i + 1}</b><div style="flex:1"><b>${esc(uniName(r.uni))}${r.uni === mine.id ? ' (you)' : ''}</b><small style="display:block">${r.players} player${r.players === 1 ? '' : 's'} · avg ${r.avg_points}</small></div><span class="price">${r.points}</span></div>`).join('') : '<p class="sub">No scores yet. You could be first.</p>';
+    const top = data.top.map((p, i) => `<div class="ph-line"><span>${i + 1}. ${esc(p.username || 'player')} · ${esc(uniName(p.uni))}</span><b>${p.score}</b></div>`).join('');
+    body.innerHTML = `${rows}${top ? `<div class="lec-k" style="margin:10px 0 4px">Top players</div>${top}` : ''}<p class="sub" style="margin-top:8px">You: ${mine.score ?? 0} points for ${esc(uniName(mine.id))}.</p>`;
   }
 
   /** Pick where to go on the Central line, before tapping in. */

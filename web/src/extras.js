@@ -61,7 +61,7 @@ const Extras = {
     days = Math.max(1, Math.min(7, Number(days) || 1));
     text = String(text || '').trim().slice(0, 34);
     if (!text) { this.notify('Write your ad first.', 'bad'); return false; }
-    if (target === 'biz' && !this.s.businesses.length) { this.notify("You don't own a business yet. Hustle Hub first.", 'bad'); return false; }
+    if (target === 'biz' && !this.s.businesses.length) { this.notify("You don't own a business yet. Westmont Enterprise Hub first.", 'bad'); return false; }
     const cost = days * AD_DAY;
     if (!this.apply('Advertising', cost, `Billboard ad (${days} day${days > 1 ? 's' : ''})`)) { this.notify("Card declined. You can't afford that campaign.", 'bad'); return false; }
     this.s.ads.push({ target, text, colour, until: this.s.day + days - 1, from: this.s.day, by: this.s.name });
