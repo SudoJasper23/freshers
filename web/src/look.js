@@ -45,7 +45,7 @@ export function applyLook(scene, world, opts = {}) {
         gl_FragColor = vec4(c, 1.0); }`,
     side: THREE.BackSide, depthWrite: false, fog: false,
   });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(560, 32, 16), skyMat);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(hi ? 560 : 240, 32, 16), skyMat);
   sky.renderOrder = -10; sky.frustumCulled = false;
   scene.add(sky);
 

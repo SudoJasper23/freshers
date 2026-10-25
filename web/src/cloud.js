@@ -134,6 +134,28 @@ export class Cloud {
       return error ? 0 : count || 0;
     } catch { return 0; }
   }
+  /** Uni League: post your score for your in-game uni (signed-in players only). */
+  async postLeague(uni, score, week) {
+    try {
+      const c = await client();
+      if (!c || !this.user || !uni) return false;
+      const { error } = await c.from('uni_league').upsert({ user_id: this.user.id, username: this.username, uni, score: Math.max(0, Math.min(100000, Math.round(score))), week, updated_at: new Date().toISOString() });
+      return !error;
+    } catch { return false; }
+  }
+  /** The league table (per uni) and the top 10 players. */
+  async league() {
+    try {
+      const c = await client();
+      if (!c) return null;
+      const [t, top] = await Promise.all([
+        c.from('uni_league_table').select('*'),
+        c.from('uni_league').select('username, uni, score').order('score', { ascending: false }).limit(10),
+      ]);
+      if (t.error) return null;
+      return { table: t.data || [], top: top.data || [] };
+    } catch { return null; }
+  }
   /** Your application answers (uni, course, optional real-life info). Only the admin can read these. */
   async saveInfo(info) {
     try {

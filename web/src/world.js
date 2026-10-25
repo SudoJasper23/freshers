@@ -4,6 +4,7 @@ import { PLACES } from './data.js';
 import { buildCity, MA } from './city.js';
 import { buildMarbleArch } from './marblearch.js';
 import { buildLondon } from './london.js';
+import { buildUWL, buildCampusStreet } from './uwl.js';
 
 export const WORLD_HALF = 60; // campus is 120 x 120 metres (z), the city stretches east
 export const X_MIN = -60, X_MAX = 188;
@@ -29,6 +30,7 @@ export class World {
     this.stations = [[-44.2, -4.4, 0], [101.4, 4.6, 0], [162.4, 4.6, 0], [114.4, 109.6, 0]]; // Tube roundels
     this.london = buildLondon(scene, this);
     this.buildProps();
+    buildCampusStreet(scene);
     this.marbleArch = buildMarbleArch(scene, this);
     this.buildGrid();
   }
@@ -175,6 +177,7 @@ export class World {
       const plainMat = new THREE.MeshLambertMaterial({ color: p.colour });
 
       if (p.terrace) { this.buildTerrace(p, group); this.scene.add(group); p.marker = new THREE.Vector3(p.door[0], 0, p.door[1]); continue; }
+      if (p.uwl) { buildUWL(this, p, group); this.scene.add(group); continue; }
       const body = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, p.d), [wallMat, wallMat, plainMat, plainMat, wallMat, wallMat]);
       body.position.y = p.h / 2;
       body.castShadow = body.receiveShadow = true;
@@ -374,7 +377,7 @@ export class World {
     this.scene.add(train);
     this.train = train;
 
-    // Five-a-side pitch next to the Sports Hall.
+    // Five-a-side pitch next to the Sports Centre.
     const pitch = new THREE.Mesh(new THREE.BoxGeometry(16, 0.06, 11), new THREE.MeshLambertMaterial({ color: '#3f9a4a' }));
     pitch.position.set(49, 0.03, -48); pitch.receiveShadow = true; this.scene.add(pitch);
     const lineMat = new THREE.MeshBasicMaterial({ color: '#f4f4f4' });

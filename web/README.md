@@ -55,6 +55,14 @@ Without it the game runs single-player and shows "Offline".
 - `src/map3d.js`: the map is now the live 3D city from above with a tappable label on every place and landmark (Lagos Life style). Area picker (campus, Shepherd's Bush, White City, Marble Arch, Hyde Park, whole map), Names toggle, Me, zoom, drag to pan, tap a building or the ground. Tap a place: Go / GPS / Cab / Nearest Tube. The old flat map is the "2D map" button.
 - Phone: new 📢 Ads Manager app (your real-brand campaigns, status, Pay for unpaid ones, prices, New campaign) and 🛍️ Store app.
 
+## v4.3 UWL campus, sound, first day, league
+- **The campus is modelled on UWL's St Mary's Road site in Ealing:** brick teaching zones (Lady Byron, Warwick) joined by the glazed **Heartspace** atrium, the new glass-and-timber entrance with its green wall, green roof, planters and steps, the **Paul Hamlyn Library**, the **William Brake Student Services Centre**, **Pillars Restaurant**, the **UWL Sports Centre**, the **Students' Union** with Freddie's, and the **Westmont Enterprise Hub**. Lectures are in **Weston Hall**. Street signs for St Mary's Road. Names only, no logos or crests.
+- **Sound:** footsteps (indoor and outdoor), bus engine and doors, bus stop announcements and bell, Tube rumble, door beeps, "Mind the gap" and next-station announcements, crowd noise in stations and restaurants, street ambience.
+- **Your first day:** a guided checklist with GPS: walk, collect your card, Heartspace and Weston Hall, your first lecture, food, first night out. £20 + 5 Rep at the end.
+- **Phones:** the resolution drops automatically when frames are slow; Performance mode draws less far away and the minimap updates less often.
+- **Come back daily:** a 7-day login streak (£10 up to £75 + Rep), a different event every week (Double Shift Week, Society Week, Study Sprint, Club Week, Uni League Week), and the **Uni League** (Menu → Uni League): every player scores for the uni they picked. Run `supabase_v38.sql`.
+- **Share your student card:** Menu → Share your student card makes a picture of your in-game card with the game link, ready for TikTok, Instagram or LinkedIn (+3 Rep the first time).
+
 ## v4.2 choose how you travel
 - Tap **🧭 Go** on the map (or a mission across London) and pick: **Walk**, **ride your bike/e-scooter**, **drive your car** (parking £4 across London), the **207 bus**, the **Tube**, or **book a cab**. Only the options that make sense for that trip are shown.
 - **Bus:** you walk to the nearest stop and wait, with a live countdown. When the 207 pulls in you get on, pay at the reader (Oyster, or contactless), ride, the bell rings for your stop, you get off and walk the rest.

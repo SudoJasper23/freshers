@@ -449,6 +449,14 @@ const BUILD = {
       r.box(0.08, 1.4, 2.6, '#f4efe2', -13.9, 10, { y: 0.9, solid: false });
       r.hotspot({ id: 'vending', x: 11.6, z: 11.6, label: 'Vending machine', icon: '🥤', actions: ['Vending'] });
       r.hotspot({ id: 'board', kind: 'board', x: -12.4, z: 11.8, label: 'Timetable', icon: '📋' });
+      // Heartspace: a living green wall, timber slats overhead and a coffee point, like the real atrium
+      r.box(0.12, 3.4, 5.5, '#3f8a3a', 13.85, 10.5, { y: 0.1, solid: false });
+      r.box(3.2, 1.05, 1, '#c08a52', 7.5, 12.2);
+      r.box(0.5, 0.45, 0.4, '#2b2f36', 6.8, 12.2, { y: 1.05, solid: false });
+      r.npc(7.5, 13.2, { face: Math.PI, suit: '#2a1b4d' });
+      r.hotspot({ id: 'coffee', x: 7.5, z: 11.1, label: 'Heartspace coffee', icon: '☕', actions: ['Vending'], blurb: 'A coffee between lectures.' });
+      r.heart = r.screen(6, 1.3, 0, 3.2, 14.6, Math.PI);
+      r.heart.draw('HEARTSPACE', ['Weston Hall ahead · tap your card at the gates'], '#231942', '#ffffff');
       // card gates into the theatre
       r.cardGate(6);
       r.hotspot({ id: 'card', kind: 'card', x: 0, z: 7.6, label: 'Tap in', icon: '💳' });
@@ -460,7 +468,7 @@ const BUILD = {
       r.box(20, 0.25, 4, '#6b5440', 0, -12.6, { solid: false, shadow: false });
       r.box(1.2, 1.2, 0.8, '#4a3624', 6, -11.2);
       r.slides = r.screen(12, 5.2, 0, 2.9, -14.75);
-      r.slides.draw('Lecture Theatre 1', ['Next lecture: check the Uni app', 'Please take a seat'], '#f5f7ff');
+      r.slides.draw('Weston Hall', ['Next lecture: check the Uni app', 'Please take a seat'], '#f5f7ff');
       r.lecturer = r.npc(-1, -11.6, { face: 0, kind: 'lecturer', suit: '#3b3b3b', walk: true });
       // tiered rows of desks + benches; classmates sit in some seats
       const rows = [-7, -4, -1, 2];
@@ -471,7 +479,7 @@ const BUILD = {
           r.box(10, 0.45, 0.45, '#5c4430', cx, zr + 0.8);
           for (let k = 0; k < 8; k++) {
             const x = cx - 4.4 + k * 1.25;
-            const lseat = { x, z: zr + 0.85, face: Math.PI, kind: 'chair', lecture: true, w: 1.1, d: 0.9, label: 'a seat in Lecture Theatre 1', from: [side < 0 ? -0.6 : 0.6, zr + 1.6] };
+            const lseat = { x, z: zr + 0.85, face: Math.PI, kind: 'chair', lecture: true, w: 1.1, d: 0.9, label: 'a seat in Weston Hall', from: [side < 0 ? -0.6 : 0.6, zr + 1.6] };
             if (zr === -1 && side === -1 && k === 7) { r.seats.push([x, zr + 0.8]); r.seat(lseat); continue; } // your seat by the aisle
             if (r.rng?.() < 0.45 || (!r.rng && k % 2)) r.npc(x, zr + 0.85, { sit: true, face: Math.PI });
             else r.seat(lseat); // an empty seat: tap it to sit down (and start the lecture if it's on)
