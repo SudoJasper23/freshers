@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 
 // The 207 route, driving on the left. Stops: campus stand, Shepherd's Bush, White City.
-const ROUTE = [
+export const ROUTE = [
   { p: [52, -11.6], stop: 'campus', dwell: 14 }, { p: [60, -11.6] }, { p: [65, -7.5] }, { p: [70, -2] },
   { p: [97, -2], stop: 'sb', dwell: 8 }, { p: [158, -2], stop: 'wc', dwell: 8 },
   { p: [175, -2] }, { p: [179, 0] }, { p: [175, 2] }, { p: [70, 2] }, { p: [65, -3] }, { p: [60, -10] },
@@ -151,11 +151,34 @@ export function buildTransit(scene, world) {
       if (B.wait <= 0) { B.at = null; }
     } else {
       const l = legs[B.leg];
-      B.t += (BUS_SPEED * dt) / l.len;
+      // Drive like a London bus: stop for anyone in the road ahead, red lights and traffic.
+      const cx = l.a[0] + (l.b[0] - l.a[0]) * B.t, cz = l.a[1] + (l.b[1] - l.a[1]) * B.t;
+      const ux = (l.b[0] - l.a[0]) / l.len, uz = (l.b[1] - l.a[1]) / l.len;
+      let stop = false;
+      for (const w of world.walkers || []) {
+        const px = w.x - cx, pz = w.z - cz, ahead = px * ux + pz * uz, side = Math.abs(px * uz - pz * ux);
+        if (ahead > 1 && ahead < 9.5 && side < 2.6) { stop = true; break; }
+      }
+      const ls = world.city?.lightState?.();
+      if (ls && !stop) {
+        const axis = Math.abs(ux) > 0.5 ? 'x' : 'z';
+        for (const [jx, jz] of world.city.junctions) {
+          const ahead = (jx - cx) * ux + (jz - cz) * uz, side = Math.abs((jx - cx) * uz - (jz - cz) * ux);
+          if (ahead > 5.5 && ahead < 10 && side < 5 && (axis !== ls.axis || ls.amber)) { stop = true; break; }
+        }
+      }
+      if (!stop) for (const o of world.city?.cars || []) {
+        const ox = o.mesh.position.x - cx, oz = o.mesh.position.z - cz, ahead = ox * ux + oz * uz, side = Math.abs(ox * uz - oz * ux);
+        if (ahead > 0 && ahead < 9 && side < 1.8) { stop = true; break; }
+      }
+      B.speed += ((stop ? 0 : BUS_SPEED) - B.speed) * Math.min(1, dt * (stop ? 4 : 0.9));
+      B.holding = stop;
+      world.busMoving = B.speed > 0.5;
+      B.t += (B.speed * dt) / l.len;
       if (B.t >= 1) {
         B.t = 0; B.leg = (B.leg + 1) % legs.length;
         const stop = legs[B.leg].from;
-        if (stop.stop) { B.wait = stop.dwell; B.at = stop.stop; update.onStop?.(stop.stop); }
+        if (stop.stop) { B.speed = 0; B.wait = stop.dwell; B.at = stop.stop; update.onStop?.(stop.stop); }
       }
     }
     const l = legs[B.leg];
