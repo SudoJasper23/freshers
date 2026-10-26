@@ -1405,6 +1405,7 @@ const bigmap = new BigMap({
 const map3d = new Map3D({
   camera, scene, renderer, player, game,
   here: () => herePos(),
+  waypoint: () => waypoint,
   placeMeshes: () => world.placeMeshes, ground: () => world.ground,
   quote: at => ({ price: fmtMoney(game.cabQuote(herePos(), at).price) }),
   onWalk: t => travelTo(t),
@@ -1921,7 +1922,8 @@ function frame() {
   updateBusWait();
   if (trip?.tapped && !trainRide && !trip.boarded && inside?.id === trip.from.id && inside.trainStopped && !path.length && player.position.z < -6) { trip.boarded = true; boardTrain(); }
   updateTubeWait();
-  if (!inside) world.city.update(dt, player);
+  if (!inside) world.city.update(dt, player, null, students.list.filter(st => st.char.visible).map(st => st.char.position));
+  else if (world.walkers) world.walkers.length = 0; // nobody from outside blocks the bus while you're indoors
   if (game.state) updateDelivery(dt, now);
   if (!inside) { billboards.update(now); world.london.update(dt); world.marbleArch.update(dt); }
   streets.update(dt, now, !!inside);

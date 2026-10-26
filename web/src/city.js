@@ -172,20 +172,76 @@ export function buildCity(scene, world) {
     peds.push(ped);
   }
 
+  // ---------- people crossing the road at the zebras (with Belisha beacons) ----------
+  const beaconMat = new THREE.MeshLambertMaterial({ color: '#7a4a00', emissive: '#ffae00', emissiveIntensity: 1 }), beacons = [];
+  const stripeTex = (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 64; const x = c.getContext('2d'); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#111' : '#f2f2f2'; x.fillRect(0, i * 8, 8, 8); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const beacon = (x, z) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.6, 8), new THREE.MeshLambertMaterial({ map: stripeTex }));
+    pole.position.set(x, 1.3, z); g.add(pole);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), beaconMat); globe.position.set(x, 2.75, z); g.add(globe); beacons.push(globe);
+  };
+  // crossing = from one kerb to the other over the zebra. Main road (z = 0) and the side streets get people.
+  const CROSSINGS = [];
+  for (const [jx, jz] of JUNCTIONS) {
+    if (jz > 80) continue;
+    CROSSINGS.push({ a: [jx - 5.6, jz - 5.4], b: [jx - 5.6, jz + 5.4] });  // over the east-west road
+    CROSSINGS.push({ a: [jx - 5.4, jz - 5.6], b: [jx + 5.4, jz - 5.6] });  // over the north-south road
+  }
+  for (const c of CROSSINGS) { beacon(c.a[0] + (c.a[0] === c.b[0] ? 0.9 : 0), c.a[1] + (c.a[0] === c.b[0] ? 0 : 0.9)); beacon(c.b[0] + (c.a[0] === c.b[0] ? 0.9 : 0), c.b[1] + (c.a[0] === c.b[0] ? 0 : 0.9)); }
+  const crossers = [];
+  CROSSINGS.forEach((cr, i) => {
+    if (i % 2 && cr.a[1] !== -5.6) return; // busy main-road crossings always get someone; about half the side streets do
+    const c = makeCharacter({ skin: SKIN_TONES[Math.floor(rng() * SKIN_TONES.length)], hair: HAIR_COLOURS[Math.floor(rng() * 4)], hairStyle: Math.floor(rng() * 6), suit: HOOD[(i + 3) % HOOD.length], piping: '#f0f0f0', top: rng() < 0.5 ? 'hoodie' : 'track', trousers: '#26304a' });
+    c.position.set(cr.a[0], 0, cr.a[1]); g.add(c);
+    crossers.push({ c, cr, side: 0, state: 'wait', wait: 2 + rng() * 10, t: 0, speed: 1.3 + rng() * 0.4 });
+  });
+  const vehicleNear = (x, z, r) => {
+    for (const o of cars) if (o.speed > 1 && Math.hypot(o.mesh.position.x - x, o.mesh.position.z - z) < r) return true;
+    const bus = world.bus; if (bus && world.busMoving && Math.hypot(bus.position.x - x, bus.position.z - z) < r + 3) return true;
+    return false;
+  };
+  /** Everyone on foot, for vehicles to stop for: people crossing, shoppers, students and you. */
+  world.walkers = [];
+
   // ---------- update ----------
   let lightT = 0;
   const greenAxis = () => (Math.floor(lightT / 9) % 2 === 0 ? 'x' : 'z');
   const amber = () => lightT % 9 > 7.5;
 
-  function update(dt, player, playerCar) {
+  function update(dt, player, playerCar, others = []) {
     lightT += dt;
+    const near = player.position.x > 40 && player.position.x < 200;
+    const blink = Math.floor(lightT * 1.6) % 2 ? 1.6 : 0.15;
+    beaconMat.emissiveIntensity = blink;
+    // crossing pedestrians: wait at the kerb until it's clear, then walk over (traffic stops for them)
+    const W = world.walkers; W.length = 0; world.walkersT = performance.now();
+    if (!player.sitting) W.push(player.position); // not when you're sat on the bus
+    for (const o of others) W.push(o);
+    for (const k of crossers) {
+      const from = k.side ? k.cr.b : k.cr.a, to = k.side ? k.cr.a : k.cr.b;
+      if (k.state === 'wait') {
+        k.wait -= dt;
+        k.c.position.set(from[0], 0, from[1]);
+        k.c.rotation.y = Math.atan2(to[0] - from[0], to[1] - from[1]);
+        if (near) k.c.animate(dt, 0);
+        const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+        if (k.wait <= 0 && !vehicleNear(mid[0], mid[1], 9)) { k.state = 'cross'; k.t = 0; }
+      } else {
+        const len = Math.hypot(to[0] - from[0], to[1] - from[1]);
+        k.t += (k.speed * dt) / len;
+        if (k.t >= 1) { k.state = 'wait'; k.side ^= 1; k.wait = 6 + Math.random() * 14; k.t = 1; }
+        k.c.position.set(from[0] + (to[0] - from[0]) * k.t, 0, from[1] + (to[1] - from[1]) * k.t);
+        if (near) k.c.animate(dt, k.speed);
+      }
+      W.push(k.c.position);
+    }
+    for (const p of peds) if (!p.following) W.push(p.c.position);
     const ga = greenAxis(), am = amber();
     for (const l of lights) {
       const go = l.axis === ga && !am;
       l.red.material.emissiveIntensity = go ? 0 : 1.6;
       l.green.material.emissiveIntensity = go ? 1.6 : 0;
     }
-    const near = player.position.x > 40 && player.position.x < 200;
     for (const car of cars) {
       const a = car.pts[car.seg], b = car.pts[(car.seg + 1) % car.pts.length];
       const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
@@ -205,11 +261,14 @@ export function buildCity(scene, world) {
         const ahead = ox * ux + oz * uz, side = Math.abs(ox * uz - oz * ux);
         if (ahead > 0 && ahead < (car.bus ? 8 : 6.5) && side < 1.6) stop = true;
       }
-      const px = player.position.x - x, pz = player.position.z - z;
-      const pAhead = px * ux + pz * uz, pSide = Math.abs(px * uz - pz * ux);
-      if (pAhead > 0 && pAhead < 5 && pSide < 2.2) {
-        stop = true;
-        if (performance.now() - car.honked > 4000 && near) { car.honked = performance.now(); update.onHonk?.(); }
+      for (const w of W) {
+        const px = w.x - x, pz = w.z - z;
+        const pAhead = px * ux + pz * uz, pSide = Math.abs(px * uz - pz * ux);
+        if (pAhead > 0 && pAhead < (car.bus ? 8 : 6.5) && pSide < 2.4) {
+          stop = true;
+          // only honk at you, and only if you're standing in the road (not crossing)
+          if (w === player.position && performance.now() - car.honked > 6000 && near && !crossers.some(k => k.state === 'cross')) { car.honked = performance.now(); update.onHonk?.(); }
+        }
       }
       car.speed += ((stop ? 0 : car.max) - car.speed) * Math.min(1, dt * (stop ? 6 : 1.2));
       car.t += (car.speed * dt) / len;
@@ -236,7 +295,7 @@ export function buildCity(scene, world) {
   for (const [fx, fz, fw, fd] of [[165, -25, 14, 0.1], [158, -20, 0.1, 10], [172, -20, 0.1, 10]]) box(fw, 3, fd, '#9aa0a6', fx, 0, fz, true);
   box(0.1, 3, 3.5, '#9aa0a6', 172, 0, -16.75, false);
 
-  return { group: g, update, cars, peds, pedHits, junctions: JUNCTIONS, lightState: () => ({ axis: greenAxis(), amber: amber() }) };
+  return { group: g, update, cars, peds, crossers, crossings: CROSSINGS, pedHits, junctions: JUNCTIONS, lightState: () => ({ axis: greenAxis(), amber: amber() }) };
 }
 
 function makeBus() {

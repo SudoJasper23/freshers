@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { PLACES } from './data.js';
 import { regionOf } from './city.js';
+import { LondonMap, toMap } from './londonmap.js';
 
 const ICONS = {
   halls: '🏠', lecture: '🎓', library: '📚', su: '🍻', gym: '🏋️', bakery: '🥐', canteen: '🍽️', services: '🧑‍💼', sports: '⚽',
@@ -43,13 +44,25 @@ export class Map3D {
       <div class="m3-top"><span class="m3-time"></span><span class="m3-on"></span><span class="m3-money"></span><button class="m3-x" aria-label="Close map">✕</button></div>
       <div class="m3-bar">
         <label class="m3-area">📍 <select aria-label="Jump to an area">${AREAS.map(a => `<option value="${a.id}">${a.name}</option>`).join('')}</select></label>
-        <button class="m3-names on">🏷️<span class="w"> Names</span></button><button class="m3-me">🧍<span class="w"> Me</span></button>
+        <button class="m3-mode">🛰️<span class="w"> 3D</span></button><button class="m3-names on">🏷️<span class="w"> Names</span></button><button class="m3-me">🧍<span class="w"> Me</span></button>
       </div>
       <div class="m3-labels"></div>
       <div class="m3-card hidden"></div>
       <div class="m3-zoom"><button data-z="0.8">＋</button><button data-z="1.25">－</button></div>`;
     document.body.appendChild(el);
     this.labelsEl = el.querySelector('.m3-labels');
+    // The flat London street map (default) and the live 3D view.
+    this.mode = 'map';
+    try { this.mode = localStorage.getItem('freshers_mapmode') || 'map'; } catch { /* ignore */ }
+    this.flat = new LondonMap(el, { here: () => o.here(), heading: () => o.player?.rotation.y || 0, waypoint: () => o.waypoint?.(), onPick: t => this.pick(t) });
+    const modeBtn = el.querySelector('.m3-mode');
+    this.setMode = m => {
+      this.mode = m; try { localStorage.setItem('freshers_mapmode', m); } catch { /* ignore */ }
+      this.flat.show(m === 'map'); this.labelsEl.style.display = m === 'map' ? 'none' : '';
+      modeBtn.innerHTML = m === 'map' ? '🛰️<span class="w"> 3D</span>' : '🗺️<span class="w"> Map</span>';
+      el.querySelector('.m3-names').style.display = m === 'map' ? 'none' : '';
+    };
+    modeBtn.onclick = () => this.setMode(this.mode === 'map' ? '3d' : 'map');
     this.card = el.querySelector('.m3-card');
     this.labels = PLACES.filter(p => !p.virtual).map(p => {
       const b = document.createElement('button');
@@ -70,10 +83,10 @@ export class Map3D {
     }
     this.me = document.createElement('div'); this.me.className = 'm3me'; this.me.innerHTML = '<b>YOU</b>'; this.labelsEl.appendChild(this.me);
     el.querySelector('.m3-x').onclick = () => this.close();
-    el.querySelector('.m3-me').onclick = () => { const [x, z] = o.here(); this.fly(x, z, 70); };
+    el.querySelector('.m3-me').onclick = () => { const [x, z] = o.here(); this.fly(x, z, 70); this.flat.centerOn(...toMap(x, z), 3); };
     el.querySelector('.m3-names').onclick = e => { this.names = !this.names; e.currentTarget.classList.toggle('on', this.names); };
-    el.querySelector('select').onchange = e => { const a = AREAS.find(x => x.id === e.target.value); this.fly(a.x, a.z, a.dist); };
-    el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { this.zoomTo(this.dist * Number(b.dataset.z)); });
+    el.querySelector('select').onchange = e => { const a = AREAS.find(x => x.id === e.target.value); this.fly(a.x, a.z, a.dist); this.flat.centerOn(...(a.id === 'all' ? [210, 10] : toMap(a.x, a.z)), a.id === 'all' ? 0.75 : 2.2); };
+    el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { this.zoomTo(this.dist * Number(b.dataset.z)); this.flat.zoom(1 / Number(b.dataset.z)); });
     this.bindInput();
   }
 
@@ -83,6 +96,7 @@ export class Map3D {
     this.el.classList.remove('hidden');
     document.body.classList.add('map3d-on');
     this.target.set(x, 0, z); this.want = this.target.clone();
+    this.setMode(this.mode); { const [mx, mz] = toMap(x, z); this.flat.cx = mx; this.flat.cz = mz; this.flat.s = 2.6; this.flat.want = null; }
     this.dist = this.wantDist = 120;
     this.card.classList.add('hidden');
     const area = AREAS.slice(0, 5).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
@@ -123,11 +137,13 @@ export class Map3D {
       if (pts.size === 2) {
         p.x = e.clientX; p.y = e.clientY;
         const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch) { this.wantDist = THREE.MathUtils.clamp(this.wantDist * pinch / d, 35, 300); this.dist = this.wantDist; }
+        if (pinch && this.mode === 'map') this.flat.zoom(d / pinch, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        else if (pinch) { this.wantDist = THREE.MathUtils.clamp(this.wantDist * pinch / d, 35, 300); this.dist = this.wantDist; }
         pinch = d; moved = 99; return;
       }
       const dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy);
       p.x = e.clientX; p.y = e.clientY;
+      if (this.mode === 'map') { this.flat.pan(dx, dy); return; }
       // pan: one screen pixel moves the map by roughly the visible width / screen width
       const k = this.dist * 1.25 / Math.max(400, innerHeight);
       const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
@@ -138,10 +154,13 @@ export class Map3D {
     });
     const up = e => {
       const had = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0;
-      if (had && moved < 8 && pts.size === 0 && !e.target.closest('button, select, label, .m3-card')) this.tapGround(e.clientX, e.clientY);
+      if (had && moved < 8 && pts.size === 0 && !e.target.closest('button, select, label, .m3-card')) {
+        if (this.mode === 'map') { const r = this.flat.c.getBoundingClientRect(); this.flat.tap(e.clientX - r.left, e.clientY - r.top); }
+        else this.tapGround(e.clientX, e.clientY);
+      }
     };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', e => pts.delete(e.pointerId));
-    el.addEventListener('wheel', e => { e.preventDefault(); this.zoomTo(this.wantDist * (e.deltaY > 0 ? 1.15 : 0.87)); }, { passive: false });
+    el.addEventListener('wheel', e => { e.preventDefault(); if (this.mode === 'map') this.flat.zoom(e.deltaY > 0 ? 0.87 : 1.15, e.clientX, e.clientY); else this.zoomTo(this.wantDist * (e.deltaY > 0 ? 1.15 : 0.87)); }, { passive: false });
   }
 
   /** Tapping a building picks it; tapping empty ground drops a pin. */
@@ -182,6 +201,7 @@ export class Map3D {
   /** Called every frame instead of the normal camera while the map is open. */
   update(dt) {
     if (!this.active) return;
+    if (this.mode === 'map') this.flat.draw(dt);
     const cam = this.o.camera, scene = this.o.scene;
     this.target.lerp(this.want, Math.min(1, dt * 5));
     this.dist += (this.wantDist - this.dist) * Math.min(1, dt * 5);
