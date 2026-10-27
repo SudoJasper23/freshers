@@ -2,6 +2,7 @@
 // and back) that you can ride on the top deck, the Central line train pulling into Ealing Broadway,
 // and London "Countdown" boards at every stop and station.
 import * as THREE from 'three';
+import { useBusModel } from './busmodel.js';
 
 // The 207 route, driving on the left. Stops: campus stand, Shepherd's Bush, White City.
 export const ROUTE = [
@@ -27,26 +28,27 @@ export function buildTransit(scene, world) {
   const M = c => new THREE.MeshLambertMaterial({ color: c });
   const floorM = M('#4a4f5c'), seatM = M('#3b2a7a'), seatTop = M('#c8102e'), poleM = M('#ffcf3d'), skin = M('#8d5a3b'), shirt = M('#2b3a55'), readerM = M('#ffd400');
   const ibox = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); inner.add(b); return b; };
-  ibox(9.2, 0.08, 2.4, floorM, 0, 0.32, 0);      // lower floor
-  ibox(9.2, 0.08, 2.4, floorM, 0, 1.52, 0);      // upper floor
+  ibox(9.2, 0.08, 2.4, floorM, 0, 0.36, 0);      // lower floor
+  ibox(9.2, 0.08, 2.4, floorM, 0, 2.38, 0);      // upper floor
   const SLOTS = [];
   for (let i = 0; i < 6; i++) for (const z of [-0.6, 0.6]) {   // top deck
     const x = 3.6 - i * 1.25;
-    ibox(0.45, 0.42, 0.95, seatM, x, 1.77, z); ibox(0.12, 0.6, 0.95, seatTop, x - 0.28, 2.15, z);
-    SLOTS.push({ x: x + 0.05, y: 1.56, z, deck: 'top' });
+    ibox(0.45, 0.42, 0.95, seatM, x, 2.63, z); ibox(0.12, 0.6, 0.95, seatTop, x - 0.28, 3.01, z);
+    SLOTS.push({ x: x + 0.05, y: 2.42, z, deck: 'top' });
   }
   for (let i = 0; i < 4; i++) for (const z of [-0.6, 0.6]) {   // lower deck (behind the doors)
     const x = 0.6 - i * 1.25;
-    ibox(0.45, 0.42, 0.95, seatM, x, 0.57, z); ibox(0.12, 0.6, 0.95, seatTop, x - 0.28, 0.95, z);
-    SLOTS.push({ x: x + 0.05, y: 0.36, z, deck: 'lower' });
+    ibox(0.45, 0.42, 0.95, seatM, x, 0.61, z); ibox(0.12, 0.6, 0.95, seatTop, x - 0.28, 0.99, z);
+    SLOTS.push({ x: x + 0.05, y: 0.4, z, deck: 'lower' });
   }
-  for (const x of [3.2, 1.6, -0.6, -3]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.2, 8), poleM); p.position.set(x, 0.95, 0); inner.add(p); }
-  for (let k = 0; k < 6; k++) ibox(0.4, 0.08, 0.9, floorM, -4.0 + k * 0.05, 0.5 + k * 0.2, 0.6 - k * 0.0); // stairs at the back
+  for (const x of [3.2, 1.6, -0.6, -3]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.0, 8), poleM); p.position.set(x, 1.38, 0); inner.add(p); }
+  for (let k = 0; k < 6; k++) ibox(0.45, 0.08, 0.9, floorM, -3.2 - k * 0.32, 0.6 + k * 0.36, -0.6); // stairs at the back
   // driver in the cab at the front, and the yellow reader by the door
-  ibox(0.5, 0.6, 0.6, shirt, 4.05, 0.85, -0.6); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), skin); hd.position.set(4.05, 1.32, -0.6); inner.add(hd);
-  ibox(0.12, 1.1, 1.0, M('#1f2633'), 3.55, 0.85, -0.6);
-  ibox(0.18, 0.24, 0.12, readerM, 3.4, 1.05, 0.35);
+  ibox(0.5, 0.6, 0.6, shirt, 4.05, 0.85, 0.6); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), skin); hd.position.set(4.05, 1.32, 0.6); inner.add(hd);
+  ibox(0.12, 1.1, 1.0, M('#1f2633'), 3.55, 0.85, 0.6);
+  ibox(0.18, 0.24, 0.12, readerM, 3.4, 1.05, -0.35);
   bus.add(inner);
+  useBusModel(bus, { forward: 'x', dest: '207 White City', own: true, windowMats: world.windowMats });
   // two passengers on the top deck
   const legs = [];
   for (let i = 0; i < ROUTE.length - 1; i++) {

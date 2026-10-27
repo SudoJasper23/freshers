@@ -2,6 +2,7 @@
 // Uses Supabase Realtime (free tier is plenty for a playtest). Put the project's URL and
 // anon key in /config.json: { "supabaseUrl": "...", "supabaseAnonKey": "..." }.
 // Without a config the game runs single-player and says "Offline".
+import { cleanText, isMutedPlayer } from './safety.js';
 import * as THREE from 'three';
 import { makeCharacter, makeLabel } from './character.js';
 import { lerpAngle } from './npc.js';
@@ -112,6 +113,8 @@ export class Net {
   }
 
   onChat(p) {
+    if (isMutedPlayer(p.name)) return;
+    p.text = cleanText(p.text);
     this.ui.addChat(p.name, p.text);
     const o = this.others.get(p.id);
     if (o) this.bubble(o.char, `${p.name}: ${p.text}`);
@@ -129,7 +132,7 @@ export class Net {
 
   sendChat(text) {
     if (!this.live) return;
-    const payload = { id: this.id, name: this.profile.name, text: text.slice(0, 120) };
+    const payload = { id: this.id, name: this.profile.name, text: cleanText(text) };
     this.channel.send({ type: 'broadcast', event: 'chat', payload });
     this.ui.addChat(this.profile.name, payload.text, true);
     if (this.playerChar) this.bubble(this.playerChar, `${this.profile.name}: ${payload.text}`);

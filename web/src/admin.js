@@ -36,7 +36,7 @@ function show(user) {
   $('app').classList.toggle('hidden', !user);
   $('out').classList.toggle('hidden', !user);
   $('who').textContent = user ? user.email : '';
-  if (user) { loadDrops(); loadLive(); loadAds(); loadPlayers(); loadStore(); }
+  if (user) { loadDrops(); loadLive(); loadAds(); loadPlayers(); loadStore(); loadReports(); }
 }
 $('signin').onclick = async () => {
   const { error } = await c.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pw').value });
@@ -49,11 +49,19 @@ $('signup').onclick = async () => {
 $('out').onclick = () => c.auth.signOut();
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
-  for (const t of ['drops', 'live', 'ads', 'players', 'store']) $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab);
+  for (const t of ['drops', 'live', 'ads', 'players', 'store', 'reports']) $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab);
 });
 const preview = (input, img) => input.addEventListener('change', () => { const f = input.files[0]; img.classList.toggle('hidden', !f); if (f) img.src = URL.createObjectURL(f); });
 preview($('dImage'), $('dPreview'));
 preview($('aImage'), $('aPreview'));
+
+// ---------- reports (from the in-game chat) ----------
+async function loadReports() {
+  const { data, error } = await c.from('reports').select('*').order('created_at', { ascending: false }).limit(200);
+  if (error) { $('rList').innerHTML = `<p class="note">Couldn't load reports: ${esc(error.message)}. Has the v39 SQL been run?</p>`; return; }
+  $('rList').innerHTML = data.length ? data.map(r => `<div class="item"><div class="tx"><b>${esc(r.reported_name)} · ${esc(r.reason.replace('_', ' '))}</b><small>"${esc(r.message || '')}" · ${new Date(r.created_at).toLocaleString('en-GB')}</small></div><span class="pill ${r.status === 'open' ? 'soon' : 'off'}">${r.status === 'open' ? 'Open' : 'Handled'}</span>${r.status === 'open' ? `<button data-done="${r.id}">Mark handled</button>` : ''}</div>`).join('') : '<p class="note">No reports. 🎉</p>';
+  $('rList').querySelectorAll('[data-done]').forEach(b => b.onclick = async () => { await c.from('reports').update({ status: 'handled' }).eq('id', b.dataset.done); loadReports(); });
+}
 
 // ---------- drops ----------
 async function loadDrops() {

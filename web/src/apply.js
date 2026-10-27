@@ -3,6 +3,7 @@
 // 2 Choose a university and a course
 // 3 The decision: your offer letter and student number
 // 4 Online enrolment: details, funding, student agreement, ID photo -> your student ID card
+import { badName } from './safety.js';
 import { COURSES } from './courses.js';
 import { COUNTRIES } from './content.js';
 import { UNIS, GRADES, STATEMENTS, STAGES, REAL_UNI_HINTS, uniById, decide, studentNumber } from './admissions.js';
@@ -48,6 +49,7 @@ export function startApplication(ui, start, onDone) {
     w.querySelector('#aNext').onclick = () => {
       a.name = (a.name || '').trim().slice(0, 16);
       if (a.name.length < 2) { nameIn.focus(); nameIn.placeholder = 'Type your name'; return; }
+      if (badName(a.name)) { a.name = ''; nameIn.value = ''; nameIn.focus(); nameIn.placeholder = 'Please pick a different name'; return; }
       step2();
     };
   }

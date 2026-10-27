@@ -1,4 +1,5 @@
 // Everything on top of the 3D view: launch screens, HUD, menus, toasts.
+import { analyticsChoice, isMutedPlayer, mutePlayer, setAgeOk, setAnalytics } from './safety.js';
 import {
   ACTIVITIES, BARBER_PRICE, BOOKS, VEHICLES, DECOR, DEGESH_URL, DRIVING, EVENTS, TRAIN, BUSINESSES, EXAMS, MAX_LOANS, SHOP_CATS, HAIR_COLOURS, HAIR_STYLES, HOUSING, LECTURES, MISSIONS, OUTFITS, PHONE_STEPS, PLACES, SKIN_TONES, TOWN, VERSION,
 } from './data.js';
@@ -759,10 +760,11 @@ export class UI {
       ${opt(`Graphics: ${this.hooks.gfx() === 'low' ? 'Performance' : 'Quality'}`, 'Performance mode runs smoother on phones (no shadows). Reloads the game', '⚙️', false, 'gfx')}
       ${opt('Replay the tutorial', 'Walk through the basics again', '🧭', false, 'tutorial')}
       ${opt(this.hooks.cloud?.email ? 'Account & cloud save' : 'Cloud save: sign in', this.hooks.cloud?.email ? `Signed in as ${this.hooks.cloud.email}` : 'Keep your progress on every device', '☁️', false, 'account')}
-      ${opt('Freshers Store', 'Supporter Pack, in-game cash and exclusive DEGESH fits', '🛍️', false, 'store')}
+      ${import.meta.env.VITE_PORTAL ? '' : `${opt('Freshers Store', 'Supporter Pack, in-game cash and exclusive DEGESH fits', '🛍️', false, 'store')}
       ${opt('Uni League', 'Which London uni is winning? Your score counts for yours', '🏆', false, 'league')}
       ${opt('Share your student card', 'Post your card on TikTok, Instagram or LinkedIn', '🪪', false, 'sharecard')}
-      ${opt('Advertise in Freshers', 'Put your brand on every billboard in the game', '📢', false, 'advertise')}
+      ${opt('Advertise in Freshers', 'Put your brand on every billboard in the game', '📢', false, 'advertise')}`}
+      ${opt('Safety & privacy', 'Chat rules, muting, reporting, your data', '🛡️', false, 'safety')}
       ${opt('Save now', 'Also saves every time you sleep', '', false, 'save')}
       ${opt('Main menu', 'New game, change look', '', false, 'title')}
       <button class="ghost" id="xClose">Back to uni</button>`);
@@ -776,6 +778,7 @@ export class UI {
       if (id === 'league') this.showLeague();
       if (id === 'sharecard') this.showShareCard();
       if (id === 'advertise') window.open('./ads.html', '_blank', 'noopener');
+      if (id === 'safety') this.showSafety();
       if (id === 'account') this.showAccount(() => { if (this.game.state) this.game.save(true); location.reload(); });
       if (id === 'save') { this.game.save(); this.close(); }
       if (id === 'title') { this.game.save(true); location.reload(); }
@@ -1087,9 +1090,9 @@ export class UI {
       <div class="dgrid">${boxes}</div>
       <div class="opt" style="margin-top:10px"><span style="font-size:26px">${week.icon}</span><div style="flex:1"><b>This week: ${esc(week.name)}</b><small style="display:block">${esc(week.blurb)}</small></div></div>
       <button class="primary" id="dClaim">Collect ${fmt(r.pay)}${r.rep ? ' + 5 Rep' : ''}</button>
-      <button class="ghost" id="dLeague">🏆 Uni League</button>`, { dismiss: false });
+      ${import.meta.env.VITE_PORTAL ? '' : '<button class="ghost" id="dLeague">🏆 Uni League</button>'}`, { dismiss: false });
     w.querySelector('#dClaim').onclick = () => { this.close(); this.hooks.claimDaily?.(r); };
-    w.querySelector('#dLeague').onclick = () => { this.hooks.claimDaily?.(r); this.showLeague(); };
+    w.querySelector('#dLeague')?.addEventListener('click', () => { this.hooks.claimDaily?.(r); this.showLeague(); });
   }
 
   /** Uni League: which London uni's players are doing best. */
@@ -1255,10 +1258,62 @@ export class UI {
     const log = $('chatLog');
     const row = document.createElement('div');
     row.innerHTML = `<b>${esc(name)}:</b> ${esc(text)}`;
+    if (!me) { row.className = 'chatrow'; row.title = 'Tap to mute or report'; row.onclick = () => this.showPlayerSafety(name, text); }
     log.appendChild(row);
     while (log.children.length > 40) log.firstChild.remove();
     log.scrollTop = log.scrollHeight;
   }
+  showSafety() {
+    const w = this.open(`<h2>🛡️ Safety & privacy</h2>
+      <p class="sub"><b>Chat rules:</b> be kind, no bullying, hate, sexual messages or spam. Links, phone numbers and social handles are removed automatically, and swearing is hidden.</p>
+      <p class="sub"><b>Stay safe:</b> never share your real address, school, phone number or socials. Tap any message in the chat to mute or report that player. If someone makes you uncomfortable, tell an adult you trust.</p>
+      <p class="sub"><b>Your data:</b> your game saves on this device (and to your account if you sign in). Play stats are anonymous, and you can turn them off.</p>
+      <button class="ghost" id="sStats">${analyticsChoice() === '0' ? '📊 Turn play stats on' : '📊 Turn play stats off'}</button>
+      <a class="legal reallink" href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> <a class="legal reallink" href="./terms.html" target="_blank" rel="noopener">Terms</a>
+      <button class="ghost" id="xClose">Close</button>`);
+    w.querySelector('#xClose').onclick = () => this.close();
+    w.querySelector('#sStats').onclick = () => { setAnalytics(analyticsChoice() === '0'); this.showSafety(); };
+  }
+
+  /** Mute or report someone from the chat. */
+  showPlayerSafety(name, text) {
+    const muted = isMutedPlayer(name);
+    const w = this.open(`<h2>${esc(name)}</h2><p class="sub">"${esc(text)}"</p>
+      <button class="ghost" id="sMute">${muted ? '🔈 Unmute' : '🔇 Mute'} ${esc(name)}</button>
+      <div class="lec-k" style="margin:10px 0 6px">Report this message</div>
+      <div class="foodlist">${[['bullying', '😠 Bullying or harassment'], ['hate', '🚫 Hate or racism'], ['sexual', '🔞 Sexual or creepy'], ['personal_info', '📵 Asking for or sharing personal info'], ['spam', '📢 Spam'], ['other', '❓ Something else']].map(([id, t]) => `<button class="opt food" data-r="${id}"><span class="txt"><b>${t}</b></span></button>`).join('')}</div>
+      <p class="sub" style="margin-top:8px">Reports go to the Freshers team. Never share your address, school, phone number or socials in chat. If someone makes you feel unsafe, tell an adult you trust.</p>
+      <button class="ghost" id="xClose">Close</button>`);
+    w.querySelector('#xClose').onclick = () => this.close();
+    w.querySelector('#sMute').onclick = () => { mutePlayer(name, !muted); this.close(); this.toast(muted ? `${name} unmuted.` : `${name} is muted. You won't see their messages.`); };
+    w.querySelectorAll('[data-r]').forEach(b => b.onclick = async () => {
+      const ok = await this.hooks.report?.(name, text, b.dataset.r);
+      mutePlayer(name, true);
+      this.close();
+      this.toast(ok ? `Thanks. We got your report and muted ${name}.` : `Muted ${name}. Sign in to send reports.`, 'good');
+    });
+  }
+
+  /** First visit: confirm age (13+) and the terms. cb() once confirmed. */
+  showAgeCheck(cb, { portal = false } = {}) {
+    const w = this.open(`<div class="menuhead" style="background:#231942"><b>Welcome to Freshers 🎓</b><small>Uni life in London. Free in your browser.</small></div>
+      <p class="sub">Freshers is for players aged <b>13 and over</b>. By playing you agree to our <a class="legal" href="./terms.html" target="_blank" rel="noopener">Terms</a> and <a class="legal" href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+      <button class="primary" id="ageYes">${portal ? "I'm 13 or older · Play" : "I'm 13 or older"}</button>
+      <button class="ghost" id="ageNo">I'm under 13</button>`, { dismiss: false });
+    w.querySelector('#ageYes').onclick = () => { setAgeOk(); this.close(); cb(); };
+    w.querySelector('#ageNo').onclick = () => { w.querySelector('.sheet').innerHTML = '<h2>Sorry 😔</h2><p class="sub">Freshers is for players aged 13 and over. Come back when you\'re older!</p>'; };
+  }
+
+  /** A small, non-blocking notice about saving and play stats. */
+  showCookieNotice() {
+    if (analyticsChoice() !== null || $('cookieBar')) return;
+    const bar = document.createElement('div'); bar.id = 'cookieBar'; bar.className = 'card';
+    bar.innerHTML = `<span>🍪 We save your game on this device and collect anonymous play stats to make Freshers better. <a class="legal" href="./privacy.html" target="_blank" rel="noopener">Privacy</a></span><button id="ckOk">OK</button><button id="ckNo" class="ghost">No stats</button>`;
+    document.body.appendChild(bar);
+    bar.querySelector('#ckOk').onclick = () => { setAnalytics(true); bar.remove(); };
+    bar.querySelector('#ckNo').onclick = () => { setAnalytics(false); bar.remove(); };
+  }
+
   setOnline(live, count) {
     $('online').classList.toggle('live', live);
     $('onlineText').textContent = live ? `${count} online` : 'Offline (single-player)';

@@ -55,6 +55,16 @@ Without it the game runs single-player and shows "Offline".
 - `src/map3d.js`: the map is now the live 3D city from above with a tappable label on every place and landmark (Lagos Life style). Area picker (campus, Shepherd's Bush, White City, Marble Arch, Hyde Park, whole map), Names toggle, Me, zoom, drag to pan, tap a building or the ground. Tap a place: Go / GPS / Cab / Nearest Tube. The old flat map is the "2D map" button.
 - Phone: new 📢 Ads Manager app (your real-brand campaigns, status, Pay for unpaid ones, prices, New campaign) and 🛍️ Store app.
 
+## v4.6 safety, legal, and builds for game sites
+- **Safety:** chat filter (swears masked, slurs blocked, links / phone numbers / social handles removed), tap any chat message to **mute** or **report** a player (reports go to the admin's new 🚩 Reports tab; run `supabase_v39.sql`), offensive usernames and character names are refused, and Menu → 🛡️ Safety & privacy explains the rules.
+- **Legal:** a 13+ age check before playing, `privacy.html` and `terms.html` (DEGESH FASHIONS LTD, UK GDPR), a non-blocking cookie / play-stats notice, and a "turn play stats off" switch that stops analytics.
+- **Game sites:** `npm run build:crazygames` → `dist-crazygames/` (CrazyGames SDK v3: loading and gameplay start/stop), `npm run build:itch` → `dist-itch/`. These builds are single-player, start in one click (13+ check → straight into the game with a quick-start student), and have no store, Ads Manager, Uni League, share links or links out (CrazyGames rules). About 2.4 MB, 10 files.
+
+## v4.5 the first Blender model: a proper London double-decker
+- `public/models/bus207.glb` (280 KB, ~4k triangles) is modelled in Blender: rounded red body, both window decks with pillars, front and middle doors on the kerb side, wraparound windscreen, destination blinds front and back ("207 White City"), headlights, tail lights, mirrors, black skirt and two axles. The source file is `blender/freshers_models.blend` (outside `web/`).
+- `src/busmodel.js` loads it once, merges it into a dozen draw calls and swaps it in for the 207 and the city traffic buses (94 Piccadilly Circus, 148 Camberwell Green). If the file can't load, the old box bus stays.
+- The 207's inside now matches the real deck heights: upper deck floor at the top window line, stairs at the back, the driver on the right and the card reader by the front door.
+
 ## v4.4 London map and safer roads
 - **The map is now a proper London street map** (🗺️ Map, with 🛰️ 3D one tap away): named roads (Uxbridge Road, Goldhawk Road, Westway, Wood Lane, Holland Park Avenue, Bayswater Road, Oxford Street, Park Lane…), A-roads in yellow, back streets, parks (Walpole Park, Kensington Gardens, Hyde Park, Green Park), the Thames, area names (Ealing, Shepherd's Bush, White City, Notting Hill, Marylebone, Mayfair…), the Central line with every station from Ealing Broadway to Marble Arch, the 207 route, landmarks, a blue "you are here" dot with heading, scale bar, pinch/scroll zoom and drag to pan. Tap any place for Go / GPS, or tap a street to drop a pin.
 - **Buses and cars stop for people:** zebra crossings with flashing Belisha beacons and people crossing at them; the 207 and the traffic stop for anyone in the road ahead (you, students, shoppers), wait at red lights and queue behind cars.

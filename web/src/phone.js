@@ -10,7 +10,7 @@ import { Feeds } from './feeds.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const APPS = [
+const APPS_ALL = [
   { id: 'messages', name: 'Messages', ic: '💬', bg: 'linear-gradient(135deg,#3a8bff,#2747ff)' },
   { id: 'calls', name: 'Calls', ic: '📞', bg: 'linear-gradient(135deg,#5ef08f,#16a34a)' },
   { id: 'friends', name: 'Friends', ic: '👥', bg: 'linear-gradient(135deg,#46e09a,#1f9d63)' },
@@ -36,6 +36,7 @@ const APPS = [
   { id: 'missions', name: 'Missions', ic: '🎯', bg: 'linear-gradient(135deg,#ff6b6b,#c8102e)' },
   { id: 'settings', name: 'Settings', ic: '⚙️', bg: 'linear-gradient(135deg,#8a93a6,#4a5266)' },
 ];
+const APPS = import.meta.env.VITE_PORTAL ? APPS_ALL.filter(a => !['adsmgr', 'store'].includes(a.id)) : APPS_ALL;
 
 export class Phone {
   constructor(game, ui, hooks) {

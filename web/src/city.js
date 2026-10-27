@@ -1,6 +1,7 @@
 // The city east of campus: roads with lane markings, traffic lights, cars and buses that
 // drive on the left and stop at red lights, people on the pavements, houses and a park.
 import * as THREE from 'three';
+import { useBusModel } from './busmodel.js';
 import { HAIR_COLOURS, SKIN_TONES } from './data.js';
 import { makeCharacter, makeVehicle } from './character.js';
 import { mulberry } from './world.js';
@@ -142,6 +143,7 @@ export function buildCity(scene, world) {
     const pts = LOOPS[loop];
     const taxi = !bus && cars.length % 3 === 1;
     const mesh = bus ? makeBus() : makeVehicle('car', taxi ? '#111214' : CAR_COLOURS[Math.floor(rng() * CAR_COLOURS.length)]);
+    if (bus) useBusModel(mesh, { forward: 'z', dest: rng() < 0.5 ? '94 Piccadilly Circus' : '148 Camberwell Green', windowMats: world.windowMats });
     if (taxi) { const sign = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.18, 0.25), new THREE.MeshLambertMaterial({ color: '#ffcf3d', emissive: '#ffb000', emissiveIntensity: 0.8 })); sign.position.y = 1.62; mesh.add(sign); }
     g.add(mesh);
     cars.push({ mesh, pts, seg: offset % pts.length, t: rng(), speed: 0, max: bus ? 6 : 8 + rng() * 3, bus, honked: 0 });
