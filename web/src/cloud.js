@@ -1,3 +1,4 @@
+import { analyticsChoice, badName } from './safety.js';
 // Accounts and cloud saves (Supabase Auth + the `saves` table), plus light analytics (`events`).
 // Everything here is optional: with no config or no connection the game just saves locally.
 const SAVE_KEY = 'freshers_web_save_v1';
@@ -6,6 +7,7 @@ const SESSION = Math.random().toString(36).slice(2, 10);
 
 let clientPromise = null;
 export async function client() {
+  if (import.meta.env.VITE_PORTAL) return null; // game sites: single-player, no accounts
   if (!clientPromise) {
     clientPromise = (async () => {
       try {
@@ -55,6 +57,7 @@ export class Cloud {
   }
   /** null if free, otherwise an error message (taken, or the server couldn't be reached). */
   async usernameCheck(u) {
+    if (badName(u)) return 'Please pick a different username.';
     const c = await client();
     try {
       const { data, error } = await c.from('profiles').select('id').eq('username', u).maybeSingle();
@@ -133,6 +136,15 @@ export class Cloud {
       const { count, error } = await c.from('profiles').select('id', { count: 'exact', head: true });
       return error ? 0 : count || 0;
     } catch { return 0; }
+  }
+  /** Report a player from the chat (only the admin can read reports). */
+  async report(name, message, reason) {
+    try {
+      const c = await client();
+      if (!c || !this.user) return false;
+      const { error } = await c.from('reports').insert({ reporter: this.user.id, reported_name: String(name).slice(0, 40), message: String(message || '').slice(0, 200), reason });
+      return !error;
+    } catch { return false; }
   }
   /** Uni League: post your score for your in-game uni (signed-in players only). */
   async postLeague(uni, score, week) {
@@ -266,6 +278,7 @@ export class Cloud {
 
   /** Fire-and-forget analytics: what testers do and where they stop. */
   async log(name, props = {}) {
+    if (analyticsChoice() === '0') return; // the player said no to play stats
     try {
       const c = await client();
       if (!c) return;

@@ -573,6 +573,12 @@
 .dgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dbox{border-radius:10px;padding:8px 2px;text-align:center;background:rgba(255,255,255,.06);font-size:11px;display:flex;flex-direction:column;gap:2px}.dbox b{font-size:12px}.dbox i{font-style:normal;color:var(--gold);font-size:9px}.dbox.on{background:rgba(255,207,61,.18)}.dbox.now{outline:2px solid var(--gold)}
 @media (max-width:420px){.dgrid{grid-template-columns:repeat(4,1fr)}}
 #map3d canvas.lmap{position:absolute;inset:0;width:100%;height:100%;display:none}
+#chatLog .chatrow{cursor:pointer;border-radius:6px}#chatLog .chatrow:hover{background:rgba(255,255,255,.08)}
+#cookieBar{position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + var(--safe-t, 0px));z-index:60;display:flex;gap:8px;align-items:center;padding:10px 12px;font-size:12px;width:min(560px,calc(100vw - 20px))}#cookieBar span{flex:1;min-width:0;line-height:1.35}#cookieBar button{flex:none;width:auto;margin:0;padding:7px 12px;border-radius:999px;font-weight:800;background:var(--gold);color:#1a1300}#cookieBar button.ghost{background:rgba(255,255,255,.12);color:#fff}#cookieBar a{color:var(--gold)}
+body.portal a[target="_blank"]:not(.legal){display:none!important}
+body{-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+.sheet a.legal{color:var(--gold);font-weight:700}
 </style>
 </head>
 <body>

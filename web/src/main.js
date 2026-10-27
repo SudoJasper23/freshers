@@ -1,4 +1,6 @@
 // Freshers (web): boots the 3D world, the player, input, camera and the game loop.
+import { PORTAL, portalInit, portalLoading, portalGameplay } from './portal.js';
+import { ageOk } from './safety.js';
 import * as THREE from 'three';
 import { ACTIVITIES, HAIR_COLOURS, LECTURE_CONTENT, OUTFITS, PLACES, SKIN_TONES, SPAWN, WALK_IN } from './data.js';
 import { Interior } from './interiors.js';
@@ -162,6 +164,7 @@ const ui = new UI(game, {
   league: () => cloud.league(),
   myUni: () => ({ id: game.s?.school, score: game.state ? leagueScore(game.s, thisWeek()) : 0 }),
   uniName: id => uniById(id).name,
+  report: (name, text, reason) => cloud.report(name, text, reason),
   onShare: () => { cloud.log('share_card', { uni: game.s?.school }); if (!game.s.flags.sharedCard) { game.s.flags.sharedCard = true; game.change('rep', 3, true); game.notify('🪪 Thanks for sharing! +3 Rep', 'good'); game.emit('changed'); } },
   onActivity: (id) => (id === 'Lecture' && inside?.id === 'lecture' ? startLecture() : false),
   cardInfo: () => {
@@ -725,7 +728,7 @@ function tapBillboard(b) {
   if (s.kind === 'player') return game.notify(`📢 Ad by ${s.by}. Book your own at the AdSpace Agency in Eastside.`);
   if (s.title === 'FoodDash') return phone.open('fooddash');
   if (s.title === 'Your ad here') return walkToPlace(PLACES.find(p => p.id === 'adagency'));
-  if (s.title === 'Advertise your brand') return window.open('./ads.html', '_blank', 'noopener');
+  if (s.title === 'Advertise your brand') return PORTAL ? phone.open('story') : window.open('./ads.html', '_blank', 'noopener');
   if (s.title?.startsWith('Six clubs')) return phone.open('nightlife');
   return phone.open('story');
 }
@@ -1939,6 +1942,7 @@ function frame() {
   }
   renderer.render(scene, camera);
   frameN++;
+  if (PORTAL) portalGameplay(!!game.state && !sheetOpen && !document.hidden && !map3d.active);
   if (game.state && !inside && frameN % (gfx === 'low' ? 4 : 2) === 0) drawMinimap();
   adaptRes(now);
   requestAnimationFrame(frame);
@@ -2066,7 +2070,24 @@ async function gateThen(next) {
 }
 const boot = () => { if (profile) showTitle(); else applyThen(() => startPlaying(true)); };
 ui.hooks.offline = boot;
-gateThen(boot);
+/** Game sites: one click from loading to playing. A quick-start student at UWL; menus let you change it later. */
+function portalBoot() {
+  if (profile) { if (Game.hasSave()) startPlaying(false); else startPlaying(true); }
+  else {
+    const NAMES = ['Ada', 'Tobi', 'Priya', 'Jay', 'Amara', 'Kai', 'Leah', 'Femi', 'Zara', 'Musa', 'Chloe', 'Theo'];
+    const name = NAMES[Math.floor(Math.random() * NAMES.length)];
+    profile = { name, look: { skin: SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)], hair: HAIR_COLOURS[Math.floor(Math.random() * 4)], hairStyle: Math.floor(Math.random() * 6) }, course: 'general', country: 'uk', uni: 'uwl', studentNo: `26${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}`, degree: 'Foundation Year in General Studies', grades: 'abb', ps: 'passion', decision: 'met', about: { stage: '', realUni: '', updates: false } };
+    saveProfile(profile); player.setLook(fullLook(profile.look));
+    startPlaying(true);
+  }
+  portalLoading(false);
+}
+(async () => {
+  await portalInit();
+  portalLoading(true);
+  const go = () => { ui.showCookieNotice(); if (PORTAL) portalBoot(); else gateThen(boot); };
+  if (ageOk()) go(); else ui.showAgeCheck(go, { portal: !!PORTAL });
+})();
 
 // Debug hook for automated tests.
 window.__tapHot = h => walkToHotspot(h);
