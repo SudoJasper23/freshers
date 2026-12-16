@@ -179,3 +179,10 @@ Without it the game runs single-player and shows "Offline".
 - **Your home**: move to a studio in Thames Tower or the shared house at 26 Victoria Street and get a real place with a bed, sofa and TV, kitchen, bathroom, desk and a city view. 🏠 Home in the dock takes you there.
 - **International students**: pick where you're from (12 countries). You land at Heathrow, arrive by train with a suitcase, get money from home each term, have a 20 hours a week work limit in term, and a "Settling in the UK" checklist: UK SIM, International Office, bank account, GP, International Students' Society.
 - **New places**: Westway Bank (savings with 2% weekly interest) and FreshMart (cheap big shop and a world foods aisle).
+
+## v4.7 security hardening
+- `supabase_v40.sql`: username sign-in locks for 15 minutes after 5 wrong passwords (it used to allow unlimited guesses), admin access is checked by account id instead of email, the `media` bucket only takes images up to 5 MB, and brand ads have length and https-only link limits.
+- Ad brand names and headlines are escaped in the link popup; HTML escaping now covers single quotes too.
+- The Stripe webhook no longer returns database error text to callers.
+- `supabase_v41.sql`: Uni League anti-cheat. The server sets the timestamp and clamps scores: first post max 1500, then at most +600 per real hour (+100 slack). Faked jumps are cut back quietly.
+- Vite upgraded to 6.4.6 (fixes dev-server vulnerabilities). `npm audit`: 0 vulnerabilities.

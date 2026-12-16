@@ -106,6 +106,7 @@ export class Cloud {
       try {
         const { data, error } = await c.rpc('login_email', { uname: id.toLowerCase(), pw: password });
         if (error && /fetch|network/i.test(error.message)) return { error: 'Network error: failed to fetch' };
+        if (error && /too_many_attempts/i.test(error.message)) return { error: 'Too many wrong passwords. Wait 15 minutes, or sign in with your email.' };
         email = data || Cloud.usernameEmail(id); // older username-only accounts
       } catch (e) { return { error: 'Network error: ' + (e?.message || 'failed to fetch') }; }
     }

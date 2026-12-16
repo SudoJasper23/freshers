@@ -8,7 +8,7 @@ import { GENRES } from './music.js';
 import { ACHIEVEMENTS, ARRIVAL, SHOWS, STORY, TAG_SPOTS } from './content.js';
 import { Feeds } from './feeds.js';
 
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const APPS_ALL = [
   { id: 'messages', name: 'Messages', ic: '💬', bg: 'linear-gradient(135deg,#3a8bff,#2747ff)' },

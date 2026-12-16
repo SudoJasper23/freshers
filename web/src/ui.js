@@ -11,7 +11,7 @@ import { productDataUrl } from './art.js';
 import { ACTS, levelName, profileOf } from './social.js';
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NAMES = ['Tolu', 'Jordan', 'Femi', 'Aaliyah', 'Kai', 'Simi', 'Ola', 'Remi', 'Zara', 'Dami', 'Leah', 'Musa', 'Chidi', 'Ife', 'Theo', 'Nia', 'Bayo', 'Esme', 'Yusuf', 'Ada'];
 
 export class UI {

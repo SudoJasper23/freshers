@@ -8,7 +8,7 @@ import { COURSES } from './courses.js';
 import { COUNTRIES } from './content.js';
 import { UNIS, GRADES, STATEMENTS, STAGES, REAL_UNI_HINTS, uniById, decide, studentNumber } from './admissions.js';
 
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NAMES = ['Ada', 'Tobi', 'Priya', 'Jay', 'Amara', 'Kai', 'Leah', 'Femi', 'Zara', 'Musa', 'Chloe', 'Theo', 'Simi', 'Chidi', 'Bayo'];
 
 const head = (step, title, sub) => `

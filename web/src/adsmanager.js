@@ -3,7 +3,7 @@
 import { client, Cloud } from './cloud.js';
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let c = null, user = null, pkgs = [], pick = null, imgUrl = null;
 const pence = p => `£${(p / 100).toFixed(2).replace(/\.00$/, '')}`;
 function say(text, ok = true) { $('msg').innerHTML = `<div class="msg ${ok ? 'ok' : 'bad'}">${esc(text)}</div>`; window.scrollTo({ top: 0, behavior: 'smooth' }); }
