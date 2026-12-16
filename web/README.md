@@ -184,4 +184,5 @@ Without it the game runs single-player and shows "Offline".
 - `supabase_v40.sql`: username sign-in locks for 15 minutes after 5 wrong passwords (it used to allow unlimited guesses), admin access is checked by account id instead of email, the `media` bucket only takes images up to 5 MB, and brand ads have length and https-only link limits.
 - Ad brand names and headlines are escaped in the link popup; HTML escaping now covers single quotes too.
 - The Stripe webhook no longer returns database error text to callers.
+- `supabase_v41.sql`: Uni League anti-cheat. The server sets the timestamp and clamps scores: first post max 1500, then at most +600 per real hour (+100 slack). Faked jumps are cut back quietly.
 - Vite upgraded to 6.4.6 (fixes dev-server vulnerabilities). `npm audit`: 0 vulnerabilities.
