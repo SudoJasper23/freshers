@@ -7,7 +7,7 @@ const GIFTS = [['🌹 Rose', 10], ['🍦 Ice cream', 30], ['💙 DGH heart', 100
 export function startLive({ game, sfx, setup, friends = [], onEnd }) {
   const el = document.getElementById('live');
   el.classList.remove('hidden');
-  el.innerHTML = `<div class="lv"><div class="top"><span class="rec">LIVE</span><span>${game.s.name}</span><span class="vw">👁 <b>0</b></span></div>
+  el.innerHTML = `<div class="lv"><div class="top"><span class="rec">LIVE</span><span>${String(game.s.name ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)}</span><span class="vw">👁 <b>0</b></span></div>
     <div class="cm"></div><div class="bot"><button data-a="hi">👋 Shout out</button><button data-a="fit">🧥 Show fit</button><button class="end" data-a="end">End</button></div></div><div class="hearts"></div>`;
   const vwEl = el.querySelector('.vw b'), cm = el.querySelector('.cm'), hearts = el.querySelector('.hearts');
   const t0 = performance.now(), LEN = 45000;

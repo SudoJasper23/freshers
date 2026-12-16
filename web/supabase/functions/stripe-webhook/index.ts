@@ -62,6 +62,6 @@ Deno.serve(async req => {
   const row = { user_id: userId, product_id: productId, kind, ref_id: target, amount_pence: paid, currency, email: s.customer_details?.email || null, stripe_session: s.id, status };
   let { error } = await db.from('purchases').insert(row);
   if (error && /foreign key/i.test(error.message)) ({ error } = await db.from('purchases').insert({ ...row, user_id: null, status: 'unknown_player' }));
-  if (error && !/duplicate/i.test(error.message)) return new Response(error.message, { status: 500 });
+  if (error && !/duplicate/i.test(error.message)) { console.error('purchase insert failed', error.message); return new Response('error', { status: 500 }); }
   return new Response('done');
 });

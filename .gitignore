@@ -41,3 +41,16 @@ Thumbs.db
 *.app
 sysinfo.txt
 crashlytics-build.properties
+
+# Web (Vite) project
+node_modules/
+web/dist-*/
+.vercel/
+
+# Secrets and local config: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/.temp/

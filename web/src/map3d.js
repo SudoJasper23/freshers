@@ -228,4 +228,4 @@ export class Map3D {
     this.me.style.transform = `translate(${((v.x + 1) / 2 * W) | 0}px, ${((1 - v.y) / 2 * H) | 0}px) translate(-50%, -100%)`;
   }
 }
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -713,8 +713,9 @@ function billboardSlides() {
   );
   return out;
 }
+const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function openLink(url, title, blurb) {
-  const w = ui.open(`<h2>${title || 'Open link'}</h2><p class="sub">${blurb || ''}</p>${url ? `<a class="reallink" href="${url}" target="_blank" rel="noopener" id="lnk">Open ${new URL(url).hostname.replace('www.', '')} ↗</a>` : ''}<button class="ghost" id="xClose">Close</button>`);
+  const w = ui.open(`<h2>${escHtml(title || 'Open link')}</h2><p class="sub">${escHtml(blurb || '')}</p>${url ? `<a class="reallink" href="${escHtml(url)}" target="_blank" rel="noopener" id="lnk">Open ${new URL(url).hostname.replace('www.', '')} ↗</a>` : ''}<button class="ghost" id="xClose">Close</button>`);
   w.querySelector('#xClose').onclick = () => ui.close();
   w.querySelector('#lnk')?.addEventListener('click', () => setTimeout(() => ui.close(), 300));
 }
